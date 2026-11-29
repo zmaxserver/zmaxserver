@@ -14,6 +14,9 @@ Rust ile yazılmış, yüksek performanslı ve güvenli web sunucusu. Hedef: hos
 
 **Katmanlı mimari (v3.0):** sunucu tek sorumluluklu katmanlara ayrıldı: çekirdek, 8 katmanlı trafik hattı, yönetim API'si, WebAdmin arayüzü ve Rust↔Go köprüsü. Görsel şema: [`zmax_mimari_semasi.html`](docs/mimari/zmax_mimari_semasi.html).
 
+![Alternatif Metin](docs/zmax_mimari_semasi.png)
+
+
 İlerleme oranı:
 
 ```
