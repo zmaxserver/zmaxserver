@@ -30,6 +30,8 @@ High-performance, resource-efficient Linux server control panel natively integra
 
 Official Website: **[https://www.zepanel.com](https://www.zepanel.com)** • Documentation: **[https://www.zepanel.com/wiki](https://www.zepanel.com/wiki)** • Downloads: **[https://www.zepanel.com/downloads](https://www.zepanel.com/downloads)**
 
+Coupon Code: ZPANEL
+
 ```bash
 curl -sSL https://get.zepanel.com/install.sh | sudo bash
 ```
