@@ -28,15 +28,6 @@ curl -sSL https://get.zepanel.com/install.sh | sudo bash
 
 **Katmanlı mimari (v3.0):** sunucu tek sorumluluklu katmanlara ayrıldı: çekirdek, 8 katmanlı trafik hattı, yönetim API'si, WebAdmin arayüzü ve Rust↔Go köprüsü. Görsel şema: [`zmax_mimari_semasi.html`](docs/mimari/zmax_mimari_semasi.html).
 
-High-performance, resource-efficient Linux server control panel natively integrated with zMaxServer and OpenLiteSpeed.
-
-Official Website: https://www.zepanel.com • Documentation: https://www.zepanel.com/wiki • Downloads: https://www.zepanel.com/downloads
-
-curl -sSL https://get.zepanel.com/install.sh | sudo bash
-Coupon Code: ZPANEL
-
-You can test it for free
-
 <img src="docs/zmax_katmanli_mimari_semasi.png" alt="Mimari Schema" width="1200">
 
 İlerleme oranı:
