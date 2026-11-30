@@ -13,6 +13,7 @@ Rust ile yazılmış, yüksek performanslı ve güvenli web sunucusu. Hedef: hos
 # zPanel v2 — Next-Generation Linux Web Hosting & Server Control Panel
 
 High-performance, resource-efficient Linux server control panel natively integrated with **[zMaxServer](https://github.com/zmaxserver/zmaxserver)** and OpenLiteSpeed.
+
 Coupon Code: ZPANEL
 
 Official Website: **[https://www.zepanel.com](https://www.zepanel.com)** • Documentation: **[https://www.zepanel.com/wiki](https://www.zepanel.com/wiki)** • Downloads: **[https://www.zepanel.com/downloads](https://www.zepanel.com/downloads)**
