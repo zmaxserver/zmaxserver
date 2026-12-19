@@ -56,7 +56,7 @@ ZMax Server, 8 aşamalı ardışık boru hattı (pipeline) mimarisiyle istekleri
 
 ---
 
-## 3. Canlı Sunucu Doğrulama Kanıtları (`13.143.223.6`)
+## 3. Canlı Sunucu Doğrulama Kanıtları
 
 AlmaLinux 8.10 canlı üretim ortamında gerçekleştirilen uçtan uca testler:
 
@@ -66,7 +66,7 @@ AlmaLinux 8.10 canlı üretim ortamında gerçekleştirilen uçtan uca testler:
 2. **Web Sunucusu Port 80 (HTTP):**
    - Yanıt: `HTTP/1.1 200 OK`
 3. **WebAdmin Port 19485 (HTTPS):**
-   - URL: `https://panel.ommicode.com:19485/?token=zmax_sec_adm_9f8b2a3c7e1d4085`
+   - URL: `https://<sunucu>:19485/`
    - Yanıt: `HTTP/1.1 200 OK` (SAMEORIGIN, `frame-ancestors 'self'`)
 4. **Kiracı Ağ İzolasyonu:**
    - `nftables` üzerinde `nobody` (UID 65534) upstream erişimi korunurken kiracı kullanıcıları (UID >= 5000) iç portlardan (`8025`, `8035`, `8055`, `8788`) izole edildi.
@@ -101,3 +101,4 @@ kill -HUP $(pidof zmax)
 - [Tüm Yapılan Testler ve Doğrulama Kütüğü](testler.md)
 - [Mimari Görsel Şema](docs/mimari/zmax_mimari_semasi.html)
 - [İngilizce Belgeler (English Documentation)](readme-en.md)
+

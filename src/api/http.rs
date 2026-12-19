@@ -194,6 +194,20 @@ where
     let _ = socket.write_all(resp.as_bytes()).await;
 }
 
+/// CORS origin değerinde başlık enjeksiyonu olabilecek karakterleri reddeder.
+/// Geçersiz değer boş döner; boş origin zaten "CORS kapalı" anlamına gelir.
+fn safe_cors_origin(origin: &str) -> &str {
+    let trimmed = origin.trim();
+    if trimmed.is_empty()
+        || trimmed == "*"
+        || trimmed.chars().any(|c| matches!(c, '\r' | '\n' | '\0'))
+    {
+        ""
+    } else {
+        trimmed
+    }
+}
+
 pub(crate) async fn send_response_with_content_type<S>(
     socket: &mut S,
     status_code: u16,
@@ -205,11 +219,12 @@ pub(crate) async fn send_response_with_content_type<S>(
 where
     S: tokio::io::AsyncWrite + Unpin,
 {
-    // Boş origin = CORS kapalı. Wildcard'a düşüş kaldırıldı (W-05/W-06).
-    let cors_header = if cors_origin.trim().is_empty() {
+    // Boş origin = CORS kapalı. Wildcard ve başlık enjeksiyonu kabul edilmez.
+    let cors_origin = safe_cors_origin(cors_origin);
+    let cors_header = if cors_origin.is_empty() {
         String::new()
     } else {
-        format!("Access-Control-Allow-Origin: {}\r\n", cors_origin.trim())
+        format!("Access-Control-Allow-Origin: {}\r\n", cors_origin)
     };
     let resp = format!(
         "HTTP/1.1 {} {}\r\nServer: {}\r\nContent-Type: {}\r\n{}Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, Authorization, X-ZMax-Token, X-ZMax-Purge-Key\r\nCache-Control: no-store\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
@@ -237,10 +252,11 @@ pub async fn send_json_response_retry<S>(
 where
     S: tokio::io::AsyncWrite + Unpin,
 {
-    let cors_header = if cors_origin.trim().is_empty() {
+    let cors_origin = safe_cors_origin(cors_origin);
+    let cors_header = if cors_origin.is_empty() {
         String::new()
     } else {
-        format!("Access-Control-Allow-Origin: {}\n", cors_origin.trim())
+        format!("Access-Control-Allow-Origin: {}\n", cors_origin)
     };
     let resp = format!(
         "HTTP/1.1 {} {}

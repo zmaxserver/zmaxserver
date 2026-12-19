@@ -1,0 +1,330 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zmaxserver.io/schemas/tenant_spec.schema.json",
+  "title": "ZMaxTenantSpec",
+  "description": "Evrensel çoklu panel adaptörleri ile zmax-isolatord arasındaki kiracı (tenant) JSON-RPC 2.0 sözleşmesi.",
+  "type": "object",
+  "required": [
+    "panel_type",
+    "tenant_id",
+    "tenant_user",
+    "tenant_uid",
+    "tenant_gid",
+    "home_dir",
+    "domains",
+    "limits"
+  ],
+  "properties": {
+    "panel_type": {
+      "type": "string",
+      "description": "Kaynak kontrol paneli türü",
+      "enum": [
+        "plesk",
+        "cpanel",
+        "directadmin",
+        "hestiacp",
+        "aapanel",
+        "cyberpanel",
+        "zpanel",
+        "standalone"
+      ]
+    },
+    "tenant_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-zA-Z0-9_-]+$",
+      "description": "Panel abonelik veya kiracı benzersiz kimliği (örn: sub_42)"
+    },
+    "tenant_user": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$",
+      "not": {
+        "anyOf": [
+          { "pattern": "\\.\\." },
+          { "enum": ["root", "daemon", "bin", "sys", "sync", "shutdown", "halt", "nobody"] }
+        ]
+      },
+      "description": "İşletim sistemi kiracı kullanıcı adı (örn: web101)"
+    },
+    "tenant_uid": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Kiracı POSIX kullanıcı kimliği (UID; root=0 yasak)"
+    },
+    "tenant_gid": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Kiracı POSIX grup kimliği (GID; root=0 yasak)"
+    },
+    "home_dir": {
+      "type": "string",
+      "minLength": 2,
+      "pattern": "^/[^\\x00]*$",
+      "not": {
+        "pattern": "(^|/)\\.\\.(/|$)"
+      },
+      "description": "Kiracı ana dizini mutlak yolu (örn: /var/www/vhosts/example.com)"
+    },
+    "domains": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Kiracıya bağlı alan adları ve belge kökleri",
+      "items": {
+        "$ref": "#/$defs/tenantDomain"
+      }
+    },
+    "limits": {
+      "$ref": "#/$defs/tenantLimits"
+    },
+    "db_users": {
+      "type": "array",
+      "description": "Kiracıya ait veritabanı kullanıcı adları",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "pattern": "^[a-zA-Z0-9_-]+$"
+      },
+      "default": []
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "tenantDomain": {
+      "type": "object",
+      "required": ["name", "doc_root"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 253,
+          "not": { "pattern": "\\.\\." },
+          "description": "Birincil alan adı (örn: example.com)"
+        },
+        "doc_root": {
+          "type": "string",
+          "minLength": 2,
+          "pattern": "^/[^\\x00]*$",
+          "not": {
+            "pattern": "(^|/)\\.\\.(/|$)"
+          },
+          "description": "Web kök dizini mutlak yolu"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 253,
+            "not": { "pattern": "\\.\\." }
+          },
+          "default": []
+        },
+        "php_sapi": {
+          "type": "string",
+          "enum": ["lsapi", "fastcgi", "fcgi", "fpm", "php-fpm", "cgi", "none"],
+          "default": "lsapi"
+        },
+        "php_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+([.-][a-zA-Z0-9.-]+)?$",
+          "description": "PHP sürümü (örn: 8.4)"
+        },
+        "ssl_enabled": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "additionalProperties": true
+    },
+    "tenantLimits": {
+      "type": "object",
+      "description": "Kiracı LVE, CageFS, EP, DB Governor ve Egress kaynak limitleri",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true
+        },
+        "profile": {
+          "type": "string",
+          "enum": ["starter", "standard", "business", "vip", "custom"],
+          "default": "standard"
+        },
+        "cpu_quota_percent": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12800,
+          "default": 100
+        },
+        "mem_high_mb": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 768
+        },
+        "mem_max_mb": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1024
+        },
+        "mem_swap_max_mb": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "io_read_bps": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 52428800
+        },
+        "io_write_bps": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 26214400
+        },
+        "iops_max": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 2000
+        },
+        "nproc_max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535,
+          "default": 64
+        },
+        "entry_processes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000,
+          "default": 20
+        },
+        "ep_queue_timeout_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1500
+        },
+        "ep_status_code": {
+          "type": "integer",
+          "enum": [503, 508, 429],
+          "default": 508
+        },
+        "cage_mode": {
+          "type": "string",
+          "enum": ["off", "systemd", "systemd_landlock", "bwrap", "nsjail"],
+          "default": "systemd_landlock"
+        },
+        "cli_allowlist": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "pattern": "^[a-zA-Z0-9_.-]+$",
+            "not": {
+              "anyOf": [
+                { "pattern": "\\.\\." },
+                { "pattern": "^[Ff][Ii][Rr][Ee][Jj][Aa][Ii][Ll]$" }
+              ]
+            }
+          },
+          "default": []
+        },
+        "snuffleupagus_mode": {
+          "type": "string",
+          "enum": ["off", "simulation", "enforce"],
+          "default": "off"
+        },
+        "snuffleupagus_profile": {
+          "type": "string",
+          "pattern": "^(|[a-zA-Z0-9_-]+)$",
+          "default": "wordpress"
+        },
+        "redis_isolated_socket": {
+          "type": ["string", "null"],
+          "not": { "type": "string", "pattern": "\\.\\." },
+          "default": null
+        },
+        "db_mode": {
+          "type": "string",
+          "enum": ["off", "shared_governed", "isolated_podman"],
+          "default": "off"
+        },
+        "db_max_connections": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 25
+        },
+        "db_max_query_time_sec": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 15
+        },
+        "egress_mode": {
+          "type": "string",
+          "enum": ["off", "monitor", "restricted"],
+          "default": "off"
+        },
+        "block_smtp_ports": {
+          "type": "boolean",
+          "default": true
+        },
+        "allow_outbound_ports": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "default": [80, 443]
+        },
+        "db": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": ["off", "shared_governed", "isolated_podman"],
+              "default": "off"
+            },
+            "max_connections": { "type": "integer", "minimum": 0, "default": 25 },
+            "max_query_time_sec": { "type": "integer", "minimum": 0, "default": 15 },
+            "window_1s_cpu_ms": { "type": "integer", "minimum": 0, "default": 800 },
+            "window_1m_cpu_ms": { "type": "integer", "minimum": 0, "default": 15000 }
+          },
+          "additionalProperties": true
+        },
+        "egress": {
+          "type": "object",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": ["off", "monitor", "restricted"],
+              "default": "off"
+            },
+            "block_smtp_ports": { "type": "boolean", "default": true },
+            "allow_outbound_ports": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 1, "maximum": 65535 },
+              "default": [80, 443]
+            }
+          },
+          "additionalProperties": true
+        },
+        "app": {
+          "type": "object",
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "runtime": { "type": "string", "default": "" },
+            "entry": { "type": "string", "default": "" },
+            "port": { "type": "integer", "minimum": 0, "maximum": 65535, "default": 0 },
+            "socket": { "type": "string", "default": "" }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  }
+}

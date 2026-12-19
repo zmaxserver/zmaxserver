@@ -307,6 +307,7 @@ fn synthetic_ctx(
         php_dial_timeout_ms: 1,
         autoindex: false,
         block_dangerous_files: false,
+        isolation: zmax_config::VHostIsolationSection::default(),
     }
 }
 

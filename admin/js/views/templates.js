@@ -1,5 +1,5 @@
 // ZMax WebAdmin - Sanal Konak Şablonları (templates.js)
-// OLS Denkliği: Virtual Host Templates, Member VHosts
+// OLS Denkliği: Virtual Host Templates, Member VHosts + İzolasyon / Snuffleupagus / CLI Allowlist
 
 (function (window) {
     'use strict';
@@ -27,6 +27,9 @@
                         php_handler: 'lsphp83',
                         rewrite_rules: 'WordPress Permalinks (.htaccess otomatik yükle)',
                         cache_policy: 'LSCache Standart',
+                        isolation_profile: 'standard',
+                        snuffleupagus_profile: 'wordpress',
+                        cli_allowlist: 'php, wp, composer',
                         members_count: 3
                     },
                     {
@@ -36,6 +39,9 @@
                         php_handler: 'lsphp83',
                         rewrite_rules: 'RewriteEngine On\nRewriteCond %{REQUEST_FILENAME} !-f\nRewriteRule ^(.*)$ index.php [QSA,L]',
                         cache_policy: 'Önbellek Kapalı (Dinamik)',
+                        isolation_profile: 'business',
+                        snuffleupagus_profile: 'laravel',
+                        cli_allowlist: 'php, composer, git, npm',
                         members_count: 1
                     },
                     {
@@ -45,42 +51,68 @@
                         php_handler: 'Yok (Node Proxy)',
                         rewrite_rules: 'Ters vekil 127.0.0.1:$VH_PORT',
                         cache_policy: 'Statik Varlıklar Önbellekli',
+                        isolation_profile: 'vip',
+                        snuffleupagus_profile: 'strict',
+                        cli_allowlist: 'node, npm, git',
                         members_count: 0
                     }
                 ],
                 showModal: false,
+                modalMode: 'create',
                 form: {
                     id: '',
                     name: '',
                     doc_root: 'www/$VH_NAME',
                     php_handler: 'lsphp83',
-                    cache_policy: 'LSCache Standart'
+                    cache_policy: 'LSCache Standart',
+                    isolation_profile: 'standard',
+                    snuffleupagus_profile: 'wordpress',
+                    cli_allowlist: 'php, wp, composer'
                 }
             };
         },
         methods: {
             openCreateModal() {
+                this.modalMode = 'create';
                 this.form = {
                     id: 'tpl_' + Date.now().toString(36),
                     name: '',
                     doc_root: 'www/$VH_NAME',
                     php_handler: 'lsphp83',
-                    cache_policy: 'LSCache Standart'
+                    cache_policy: 'LSCache Standart',
+                    isolation_profile: 'standard',
+                    snuffleupagus_profile: 'wordpress',
+                    cli_allowlist: 'php, wp, composer'
+                };
+                this.showModal = true;
+            },
+            openEditModal(tpl) {
+                this.modalMode = 'edit';
+                this.form = {
+                    isolation_profile: 'standard',
+                    snuffleupagus_profile: 'wordpress',
+                    cli_allowlist: 'php, wp, composer',
+                    ...tpl
                 };
                 this.showModal = true;
             },
             saveTemplate() {
                 if (!this.form.name) return;
-                this.templates.push({
-                    ...this.form,
-                    rewrite_rules: 'Varsayılan Şablon Kuralları',
-                    members_count: 0
-                });
+                const idx = this.templates.findIndex((x) => x.id === this.form.id);
+                if (idx >= 0) {
+                    this.templates[idx] = { ...this.templates[idx], ...this.form };
+                } else {
+                    this.templates.push({
+                        ...this.form,
+                        rewrite_rules: 'Varsayılan Şablon Kuralları',
+                        members_count: 0
+                    });
+                }
                 this.showModal = false;
-                this.$emit('show-notice', this.t('notice_tpl_saved') || 'VHost şablonu başarıyla oluşturuldu.');
+                this.$emit('show-notice', this.t('notice_tpl_saved') || 'VHost şablonu başarıyla kaydedildi.');
             },
             deleteTemplate(tpl) {
-                this.templates = this.templates.filter(x => x.id !== tpl.id);
+                this.templates = this.templates.filter((x) => x.id !== tpl.id);
                 this.$emit('show-notice', this.t('notice_tpl_deleted') || 'Şablon silindi.');
             }
         },
@@ -100,7 +132,7 @@
                         </button>
                     </div>
                     <p class="text-muted-custom small px-3 mb-2">
-                        {{ t('templates_desc') || 'Toplu hosting yönetimi için önceden tanımlanmış PHP sürümü, doküman kökü, yeniden yazma ve önbellek şablonları.' }}
+                        {{ t('templates_desc') || 'Toplu hosting yönetimi için PHP sürümü, doküman kökü, izolasyon profili, Snuffleupagus ve CLI beyaz listesi şablonları.' }}
                     </p>
                 </div>
 
@@ -109,7 +141,7 @@
                         <div class="panel-card h-100 d-flex flex-column justify-content-between">
                             <div>
                                 <div class="d-flex justify-content-between align-items-start mb-2">
-                                    <h4 class="font-weight-bold text-white mb-0" style="font-size: 1.05rem;">
+                                    <h4 class="font-weight-bold text-white mb-0 template-card-title">
                                         {{ tpl.name }}
                                     </h4>
                                     <span class="badge bg-dark border border-secondary text-orange">
@@ -122,8 +154,18 @@
                                 <div class="small text-muted-custom mb-1">
                                     <strong>PHP İşleyici:</strong> <span class="text-silver">{{ tpl.php_handler }}</span>
                                 </div>
-                                <div class="small text-muted-custom mb-3">
+                                <div class="small text-muted-custom mb-1">
                                     <strong>Önbellek Politikası:</strong> <span class="text-silver">{{ tpl.cache_policy }}</span>
+                                </div>
+                                <div class="small text-muted-custom mb-1">
+                                    <strong>İzolasyon Profili:</strong>
+                                    <span class="isolation-profile-badge ms-1">{{ tpl.isolation_profile || 'standard' }}</span>
+                                </div>
+                                <div class="small text-muted-custom mb-1">
+                                    <strong>Snuffleupagus:</strong> <code>{{ tpl.snuffleupagus_profile || 'wordpress' }}</code>
+                                </div>
+                                <div class="small text-muted-custom mb-3">
+                                    <strong>CLI Allowlist:</strong> <code>{{ tpl.cli_allowlist || '-' }}</code>
                                 </div>
                             </div>
                             <div class="d-flex justify-content-end gap-2 pt-3 border-top border-separator">
@@ -138,9 +180,9 @@
                     </div>
                 </div>
 
-                <!-- Şablon Ekleme Modalı -->
-                <div v-if="showModal" class="d-flex align-items-center justify-content-center p-3" style="position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 1060;" @click.self="showModal = false">
-                    <div class="panel-card w-100 mb-0" style="max-width: 500px;">
+                <!-- Şablon Ekleme/Düzenleme Modalı (Zero Inline CSS) -->
+                <div v-if="showModal" class="d-flex align-items-center justify-content-center p-3 zmax-modal-backdrop-scroll" @click.self="showModal = false">
+                    <div class="panel-card w-100 mb-0 auth-modal-card zmax-modal-card">
                         <div class="panel-header">
                             <h3 class="panel-title"><span>{{ modalMode === 'edit' ? (t('modal_edit_tpl') || 'Şablonu Düzenle') : (t('modal_add_tpl') || 'Yeni Sanal Konak Şablonu') }}</span></h3>
                             <button type="button" class="btn-zmax btn-ghost btn-sm-compact" @click="showModal = false">✕</button>
@@ -154,14 +196,40 @@
                                 <label class="form-label small text-muted-custom">{{ t('lbl_docroot_tpl') || 'DocRoot Şablon Kalıbı' }}</label>
                                 <input type="text" v-model="form.doc_root" required class="zmax-input w-100" placeholder="www/$VH_NAME">
                             </div>
-                            <div class="mb-4">
-                                <label class="form-label small text-muted-custom">{{ t('lbl_php_handler') || 'Varsayılan PHP İşleyicisi' }}</label>
-                                <select v-model="form.php_handler" class="zmax-input w-100">
-                                    <option value="lsphp83">LSPHP 8.3</option>
-                                    <option value="lsphp82">LSPHP 8.2</option>
-                                    <option value="lsphp81">LSPHP 8.1</option>
-                                    <option value="none">PHP Yok (Statik / Proxy)</option>
-                                </select>
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small text-muted-custom">{{ t('lbl_php_handler') || 'Varsayılan PHP İşleyicisi' }}</label>
+                                    <select v-model="form.php_handler" class="zmax-input w-100">
+                                        <option value="lsphp83">LSPHP 8.3</option>
+                                        <option value="lsphp82">LSPHP 8.2</option>
+                                        <option value="lsphp81">LSPHP 8.1</option>
+                                        <option value="none">PHP Yok (Statik / Proxy)</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small text-muted-custom">İzolasyon Profili</label>
+                                    <select v-model="form.isolation_profile" class="zmax-input w-100">
+                                        <option value="starter">Starter</option>
+                                        <option value="standard">Standard</option>
+                                        <option value="business">Business</option>
+                                        <option value="vip">VIP</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="row g-2 mb-4">
+                                <div class="col-6">
+                                    <label class="form-label small text-muted-custom">Snuffleupagus Profili</label>
+                                    <select v-model="form.snuffleupagus_profile" class="zmax-input w-100">
+                                        <option value="wordpress">wordpress</option>
+                                        <option value="laravel">laravel</option>
+                                        <option value="strict">strict</option>
+                                        <option value="default">default</option>
+                                    </select>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small text-muted-custom">CLI Allowlist (virgülle)</label>
+                                    <input type="text" v-model="form.cli_allowlist" class="zmax-input w-100" placeholder="php, wp, composer">
+                                </div>
                             </div>
                             <div class="d-flex justify-content-end gap-2 pt-2 border-top border-separator">
                                 <button type="button" class="btn-zmax btn-ghost" @click="showModal = false">{{ t('btn_cancel') || 'Vazgeç' }}</button>
@@ -175,4 +243,3 @@
         `
     };
 })(window);
-

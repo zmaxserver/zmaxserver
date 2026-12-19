@@ -3,7 +3,7 @@ use super::super::*;
 pub(crate) async fn health_version<S>(
     socket: &mut S,
     req: &ParsedHttpRequest,
-    state: &Arc<ServerState>,
+    _state: &Arc<ServerState>,
     req_path: &str,
     cors_origin: &String,
     strict_api_only: bool,
@@ -18,23 +18,10 @@ where
             send_json_response(socket, 405, "Method Not Allowed", cors_origin, err).await?;
             return Ok(true);
         }
-        let uptime_secs = state.stats.start_time.elapsed().as_secs();
-        let (vhosts_len, mods_len) = {
-            let rt = state.runtime.read().await;
-            (rt.vhosts.len(), rt.modules.len())
-        };
-        let json = format!(
-            r#"{{"ok":true,"status":"ok","engine":"zmax","version":"{}","pid":{},"uptime_seconds":{},"vhosts":{},"modules":{},"uptime_sec":{},"contract_version":"{}","generation":{}}}"#,
-            env!("ZMAX_VERSION"),
-            std::process::id(),
-            uptime_secs,
-            vhosts_len,
-            mods_len,
-            uptime_secs,
-            crate::api::bridge::CONTRACT_VERSION,
-            crate::core::state::CONFIG_GENERATION.load(std::sync::atomic::Ordering::SeqCst)
-        );
-        send_json_response(socket, 200, "OK", &cors_origin, &json).await?;
+        // Kimlik doğrulamasız yaşam kontrolü yalnızca "ayakta" bilgisi taşır;
+        // sürüm/PID/vhost sayısı/generation ayrıntıları tokenlı /api/v1/health'te kalır.
+        let json = r#"{"ok":true,"status":"ok"}"#;
+        send_json_response(socket, 200, "OK", cors_origin, json).await?;
         return Ok(true);
     }
 

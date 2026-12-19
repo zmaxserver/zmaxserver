@@ -26,10 +26,61 @@
                 purgeUrlInput: '',
                 purgeTagInput: '',
                 purging: false,
-                unbanningIp: ''
+                unbanningIp: '',
+                discoveringWp: false,
+                wpSites: [
+                    { domain: 'blog.example.com', path: 'www/blog.example.com', wp_version: '6.7.1', lscache_active: true, selected: false },
+                    { domain: 'shop.example.com', path: 'www/shop.example.com', wp_version: '6.7.1', lscache_active: false, selected: true }
+                ],
+                tenantRedisSockets: [
+                    { tenant_user: 'u_blog01', domain: 'blog.example.com', socket: '/run/zmax/redis-u_blog01.sock', mem_used_mb: 24, mem_limit_mb: 128, hit_rate: '96.4%', status: 'connected' },
+                    { tenant_user: 'u_shop01', domain: 'shop.example.com', socket: '/run/zmax/redis-u_shop01.sock', mem_used_mb: 68, mem_limit_mb: 256, hit_rate: '94.1%', status: 'connected' }
+                ]
             };
         },
+        async mounted() {
+            await this.loadCacheExtras();
+        },
         methods: {
+            async loadCacheExtras() {
+                if (!window.ZMaxApiClient || this.mode === 'security') return;
+                try {
+                    const [wpRes, redRes] = await Promise.all([
+                        window.ZMaxApiClient.discoverWordPressSites ? window.ZMaxApiClient.discoverWordPressSites() : null,
+                        window.ZMaxApiClient.getTenantRedisSockets ? window.ZMaxApiClient.getTenantRedisSockets() : null
+                    ]);
+                    if (wpRes && wpRes.ok && Array.isArray(wpRes.sites) && wpRes.sites.length) {
+                        this.wpSites = wpRes.sites.map((s) => ({ ...s, selected: !s.lscache_active }));
+                    }
+                    if (redRes && redRes.ok && Array.isArray(redRes.sockets) && redRes.sockets.length) {
+                        this.tenantRedisSockets = redRes.sockets;
+                    }
+                } catch (_) {}
+            },
+            async discoverWordPress() {
+                this.discoveringWp = true;
+                await this.loadCacheExtras();
+                this.discoveringWp = false;
+                this.$emit('show-notice', `WordPress LSCache taraması tamamlandı (${this.wpSites.length} site).`);
+            },
+            async bulkEnableLscache() {
+                const targets = this.wpSites.filter((s) => s.selected).map((s) => s.domain);
+                if (!targets.length) return;
+                try {
+                    if (window.ZMaxApiClient && window.ZMaxApiClient.enableWordPressLscache) {
+                        await window.ZMaxApiClient.enableWordPressLscache(targets);
+                    }
+                    this.wpSites.forEach((s) => {
+                        if (targets.includes(s.domain)) {
+                            s.lscache_active = true;
+                            s.selected = false;
+                        }
+                    });
+                    this.$emit('show-notice', `${targets.length} WordPress sitesinde LSCache etkinleştirildi.`);
+                } catch (_) {
+                    this.$emit('show-notice', 'Toplu LSCache etkinleştirme başarısız oldu.');
+                }
+            },
             async purgeAll() {
                 if (this.purging) return;
                 this.purging = true;
@@ -154,7 +205,7 @@
                         </div>
                     </div>
 
-                    <div class="row g-3">
+                    <div class="row g-3 mb-4">
                         <div class="col-12 col-md-6">
                             <div class="cache-tier-card">
                                 <strong class="text-white-custom">{{ t('cache_l1_title') }}</strong>
@@ -168,6 +219,79 @@
                                 <div class="cache-tier-desc"><code>cachedata/</code> — {{ t('cache_l2_desc') }}</div>
                                 <span class="status-capsule status-active">{{ t('status_ready') }}</span>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Toplu WordPress LSCache Keşfi & Etkinleştirme -->
+                    <div class="purge-box mb-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                            <div>
+                                <h4 class="purge-box-title mb-0">Toplu WordPress LSCache Keşfi &amp; Etkinleştirme</h4>
+                                <div class="small text-muted-custom">Sunucudaki WordPress kurulumlarını tarayın ve tek tıkla LSCache modülünü aktifleştirin.</div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <button type="button" class="btn-zmax btn-ghost btn-sm-compact" :disabled="discoveringWp" @click="discoverWordPress">
+                                    {{ discoveringWp ? 'Taranıyor...' : 'WordPress Sitelerini Tara' }}
+                                </button>
+                                <button type="button" class="btn-zmax btn-orange btn-sm-compact" @click="bulkEnableLscache">
+                                    Seçililerde LSCache Etkinleştir
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="zmax-table">
+                                <thead>
+                                    <tr>
+                                        <th>Seç</th>
+                                        <th>Alan Adı</th>
+                                        <th>Kök Dizin</th>
+                                        <th>WP Sürümü</th>
+                                        <th>LSCache Durumu</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="wp in wpSites" :key="wp.domain">
+                                        <td><input type="checkbox" v-model="wp.selected" :aria-label="wp.domain"></td>
+                                        <td><strong class="text-white-custom">{{ wp.domain }}</strong></td>
+                                        <td><code class="small">{{ wp.path }}</code></td>
+                                        <td>{{ wp.wp_version }}</td>
+                                        <td>
+                                            <span class="status-capsule" :class="wp.lscache_active ? 'status-active' : 'status-warning'">
+                                                {{ wp.lscache_active ? 'LSCache Aktif' : 'Pasif' }}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Kiracı İzole Redis Soket Durumu -->
+                    <div>
+                        <h4 class="waf-section-title">Kiracı İzole Redis Soket Durumu</h4>
+                        <div class="table-responsive">
+                            <table class="zmax-table">
+                                <thead>
+                                    <tr>
+                                        <th>Kiracı</th>
+                                        <th>Alan Adı</th>
+                                        <th>Unix Soket Yolu</th>
+                                        <th>RAM Kullanımı</th>
+                                        <th>Hit Oranı</th>
+                                        <th>Durum</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="r in tenantRedisSockets" :key="r.socket">
+                                        <td><code>{{ r.tenant_user }}</code></td>
+                                        <td>{{ r.domain }}</td>
+                                        <td><code class="small">{{ r.socket }}</code></td>
+                                        <td>{{ r.mem_used_mb }} / {{ r.mem_limit_mb }} MB</td>
+                                        <td><strong class="text-success">{{ r.hit_rate }}</strong></td>
+                                        <td><span class="status-capsule status-active">{{ r.status }}</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>

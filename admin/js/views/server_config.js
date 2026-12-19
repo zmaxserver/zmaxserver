@@ -1,5 +1,5 @@
 // ZMax WebAdmin - Sunucu Yapılandırması (server_config.js)
-// OLS Denkliği: Tuning, External Applications, Script Handlers, Sunucu Güvenliği
+// OLS Denkliği: Tuning, External Applications, Script Handlers, Sunucu Güvenliği + [sandbox] & Config Diff/Rollback
 
 (function (window) {
     'use strict';
@@ -19,9 +19,10 @@
         emits: ['show-notice', 'save-config', 'config-changed'],
         data() {
             return {
-                activeSubTab: 'tuning', // 'tuning', 'extapps', 'handlers', 'security'
+                activeSubTab: 'tuning', // 'tuning', 'extapps', 'handlers', 'security', 'sandbox', 'history'
                 saving: false,
                 loading: false,
+                rollingBack: false,
                 // Tuning Formu
                 tuningForm: {
                     max_connections: 10000,
@@ -67,7 +68,30 @@
                     bubblewrap_enabled: true,
                     global_allowed_ips: '127.0.0.1, 192.168.0.0/16',
                     global_denied_ips: ''
-                }
+                },
+                // [sandbox] Alt Sekmesi
+                sandboxForm: {
+                    enabled: false,
+                    engine: 'nsjail',
+                    profile: 'standard',
+                    seccomp_policy: 'strict_php',
+                    cgroup_mem_limit_mb: 1024,
+                    cgroup_pids_limit: 64,
+                    cgroup_cpu_percent: 100,
+                    read_only_root: true,
+                    network_isolated: true
+                },
+                // Config Diff & Rollback Geçmişi
+                configHistory: [
+                    {
+                        generation: 1,
+                        action: 'initial_boot',
+                        status: 'applied',
+                        timestamp: '2026-12-06T00:00:00Z',
+                        diff_lines: ['+ [server] workers = 0', '+ [sandbox] engine = "nsjail"'],
+                        has_snapshot: false
+                    }
+                ]
             };
         },
         async mounted() {
@@ -75,9 +99,14 @@
         },
         methods: {
             async loadConfig() {
+                if (!window.ZMaxApiClient) return;
                 this.loading = true;
                 try {
-                    const data = await window.ZMaxApiClient.fetchJson('api/v1/config/server');
+                    const [data, sbData, histData] = await Promise.all([
+                        window.ZMaxApiClient.fetchJson('api/v1/config/server'),
+                        window.ZMaxApiClient.getSandboxConfig ? window.ZMaxApiClient.getSandboxConfig() : null,
+                        window.ZMaxApiClient.getConfigHistory ? window.ZMaxApiClient.getConfigHistory() : null
+                    ]);
                     if (data && data.ok) {
                         if (data.tuning) {
                             this.tuningForm = { ...this.tuningForm, ...data.tuning };
@@ -92,15 +121,30 @@
                             this.securityForm = { ...this.securityForm, ...data.security };
                         }
                     }
+                    if (sbData && sbData.ok && sbData.sandbox) {
+                        this.sandboxForm = { ...this.sandboxForm, ...sbData.sandbox };
+                    }
+                    if (histData && histData.ok && Array.isArray(histData.history) && histData.history.length) {
+                        this.configHistory = histData.history;
+                    }
                 } catch (_) {
                 } finally {
                     this.loading = false;
                 }
             },
+            async loadHistory() {
+                if (!window.ZMaxApiClient || !window.ZMaxApiClient.getConfigHistory) return;
+                try {
+                    const histData = await window.ZMaxApiClient.getConfigHistory();
+                    if (histData && histData.ok && Array.isArray(histData.history)) {
+                        this.configHistory = histData.history;
+                    }
+                } catch (_) {}
+            },
             async saveTuning() {
                 this.saving = true;
                 try {
-                    const res = await window.ZMaxApiClient.fetch('api/v1/config/server', {
+                    await window.ZMaxApiClient.fetch('api/v1/config/server', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify(this.tuningForm)
@@ -130,6 +174,44 @@
                 } finally {
                     this.saving = false;
                 }
+            },
+            async saveSandbox() {
+                this.saving = true;
+                try {
+                    if (window.ZMaxApiClient && window.ZMaxApiClient.saveSandboxConfig) {
+                        await window.ZMaxApiClient.saveSandboxConfig({ sandbox: this.sandboxForm });
+                    }
+                    await this.loadHistory();
+                    this.$emit('show-notice', '[sandbox] yapılandırması conf/zmax.toml dosyasına kaydedildi.');
+                    this.$emit('config-changed', 'Sandbox ayarları güncellendi (Graceful Reload bekleniyor).');
+                } catch (_) {
+                    this.$emit('show-notice', 'Sandbox ayarları kaydedilirken hata oluştu.');
+                } finally {
+                    this.saving = false;
+                }
+            },
+            async rollbackTo(generation = null) {
+                if (this.rollingBack) return;
+                this.rollingBack = true;
+                try {
+                    const res = await window.ZMaxApiClient.rollbackConfig(generation);
+                    if (res && res.ok) {
+                        this.$emit('show-notice', 'Önceki yapılandırma revizyonuna başarıyla geri dönüldü.');
+                        await this.loadConfig();
+                    } else {
+                        this.$emit('show-notice', 'Geri dönülecek .bak yedeği veya revizyon bulunamadı.');
+                    }
+                } catch (_) {
+                    this.$emit('show-notice', 'Yapılandırma geri alma sırasında hata oluştu.');
+                } finally {
+                    this.rollingBack = false;
+                }
+            },
+            diffLineClass(line) {
+                const s = String(line || '');
+                if (s.startsWith('+')) return 'zmax-diff-add';
+                if (s.startsWith('-') || s.startsWith('~')) return 'zmax-diff-del';
+                return '';
             },
             openAddExtApp() {
                 this.extAppModalMode = 'create';
@@ -201,7 +283,7 @@
                             </svg>
                             <h3 class="panel-title mb-0">{{ t('server_config_title') || 'Sunucu Genel Yapılandırması' }}</h3>
                         </div>
-                        <div class="nav-subtabs d-flex gap-1">
+                        <div class="nav-subtabs d-flex flex-wrap gap-1">
                             <button type="button" class="btn-zmax btn-sm-compact" :class="activeSubTab === 'tuning' ? 'btn-orange' : 'btn-ghost'" @click="activeSubTab = 'tuning'">
                                 {{ t('tab_tuning') || 'İnce Ayar (Tuning)' }}
                             </button>
@@ -214,6 +296,12 @@
                             <button type="button" class="btn-zmax btn-sm-compact" :class="activeSubTab === 'security' ? 'btn-orange' : 'btn-ghost'" @click="activeSubTab = 'security'">
                                 {{ t('tab_sec_limits') || 'Güvenlik & İzolasyon' }}
                             </button>
+                            <button type="button" class="btn-zmax btn-sm-compact" :class="activeSubTab === 'sandbox' ? 'btn-orange' : 'btn-ghost'" @click="activeSubTab = 'sandbox'">
+                                {{ t('tab_sandbox') || 'Sandbox [sandbox]' }}
+                            </button>
+                            <button type="button" class="btn-zmax btn-sm-compact" :class="activeSubTab === 'history' ? 'btn-orange' : 'btn-ghost'" @click="activeSubTab = 'history'; loadHistory()">
+                                {{ t('tab_config_history') || 'Diff & Geri Alma' }} ({{ configHistory.length }})
+                            </button>
                         </div>
                     </div>
                 </div>
@@ -221,7 +309,7 @@
                 <!-- 1. TUNING SEKME İÇERİĞİ -->
                 <div v-if="activeSubTab === 'tuning'" class="panel-card">
                     <form @submit.prevent="saveTuning">
-                        <h4 class="mb-3 text-orange font-weight-bold" style="font-size: 1.05rem;">
+                        <h4 class="mb-3 text-orange server-config-section-title">
                             {{ t('tuning_conn_title') || 'Bağlantı & Performans İnce Ayarları' }}
                         </h4>
                         <div class="row g-3 mb-4">
@@ -245,7 +333,7 @@
 
                         <hr class="border-separator my-4">
 
-                        <h4 class="mb-3 text-orange font-weight-bold" style="font-size: 1.05rem;">
+                        <h4 class="mb-3 text-orange server-config-section-title">
                             {{ t('tuning_compress_title') || 'Sıkıştırma & HTTP/3 Protokol Ayarları' }}
                         </h4>
                         <div class="row g-3 mb-4">
@@ -369,7 +457,7 @@
                 <!-- 4. GÜVENLİK & İZOLASYON SEKME İÇERİĞİ -->
                 <div v-if="activeSubTab === 'security'" class="panel-card">
                     <form @submit.prevent="saveSecurity">
-                        <h4 class="mb-3 text-orange font-weight-bold" style="font-size: 1.05rem;">
+                        <h4 class="mb-3 text-orange server-config-section-title">
                             {{ t('sec_limits_title') || 'Sunucu Kaynak Limitleri & Bot Koruması' }}
                         </h4>
                         <div class="row g-3 mb-4">
@@ -395,7 +483,7 @@
 
                         <hr class="border-separator my-4">
 
-                        <h4 class="mb-3 text-orange font-weight-bold" style="font-size: 1.05rem;">
+                        <h4 class="mb-3 text-orange server-config-section-title">
                             {{ t('sec_ip_access_title') || 'Global IP Erişim Listesi' }}
                         </h4>
                         <div class="row g-3 mb-4">
@@ -418,9 +506,116 @@
                     </form>
                 </div>
 
+                <!-- 5. [SANDBOX] ALT SEKMESİ -->
+                <div v-if="activeSubTab === 'sandbox'" class="panel-card">
+                    <form @submit.prevent="saveSandbox">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4 class="mb-0 text-orange server-config-section-title">
+                                [sandbox] Linux Çekirdek İzolasyonu (nsjail / cgroups v2 / seccomp)
+                            </h4>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="sbGlobalEnSw" v-model="sandboxForm.enabled">
+                                <label class="form-check-label text-silver fw-bold" for="sbGlobalEnSw">Global Sandbox Aktif</label>
+                            </div>
+                        </div>
+                        <div class="row g-3 mb-4">
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted-custom">Sandbox Motoru</label>
+                                <select v-model="sandboxForm.engine" class="zmax-input w-100">
+                                    <option value="nsjail">nsjail (Mount + User Namespace)</option>
+                                    <option value="bwrap">Bubblewrap (bwrap)</option>
+                                    <option value="systemd_landlock">systemd + Landlock LSM</option>
+                                    <option value="off">Kapalı</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted-custom">Varsayılan Profil</label>
+                                <select v-model="sandboxForm.profile" class="zmax-input w-100">
+                                    <option value="starter">Starter</option>
+                                    <option value="standard">Standard</option>
+                                    <option value="business">Business</option>
+                                    <option value="vip">VIP</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted-custom">Seccomp-BPF Politikası</label>
+                                <select v-model="sandboxForm.seccomp_policy" class="zmax-input w-100">
+                                    <option value="strict_php">strict_php (Sıkı PHP)</option>
+                                    <option value="standard">standard</option>
+                                    <option value="permissive">permissive</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted-custom">cgroup Bellek Limiti (MB)</label>
+                                <input type="number" v-model.number="sandboxForm.cgroup_mem_limit_mb" min="64" class="zmax-input w-100">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted-custom">cgroup PIDs Limiti</label>
+                                <input type="number" v-model.number="sandboxForm.cgroup_pids_limit" min="8" class="zmax-input w-100">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small text-muted-custom">cgroup CPU Kotası (%)</label>
+                                <input type="number" v-model.number="sandboxForm.cgroup_cpu_percent" min="10" max="3200" class="zmax-input w-100">
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="sbRoRootSw" v-model="sandboxForm.read_only_root">
+                                    <label class="form-check-label text-silver" for="sbRoRootSw">Salt-Okunur Kök Dosya Sistemi (read_only_root)</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input" type="checkbox" id="sbNetIsoSw" v-model="sandboxForm.network_isolated">
+                                    <label class="form-check-label text-silver" for="sbNetIsoSw">Ağ Adalanı İzolasyonu (network_isolated)</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end gap-2 pt-3 border-top border-separator">
+                            <button type="submit" class="btn-zmax btn-orange" :disabled="saving">
+                                {{ saving ? 'Kaydediliyor...' : '[sandbox] Ayarlarını Kaydet' }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 6. CONFIG DIFF & ROLLBACK GEÇMİŞİ -->
+                <div v-if="activeSubTab === 'history'" class="panel-card">
+                    <div class="panel-header">
+                        <div>
+                            <h4 class="panel-title"><span>Yapılandırma Değişiklik Geçmişi (Diff &amp; Rollback)</span></h4>
+                            <p class="panel-subtitle">Son yapılandırma revizyonlarını inceleyin ve tek tıkla önceki çalışan sürüme geri dönün.</p>
+                        </div>
+                        <button type="button" class="btn-zmax btn-danger-zmax btn-sm-compact" :disabled="rollingBack" @click="rollbackTo(null)">
+                            {{ rollingBack ? 'Geri Alınıyor...' : 'Son Yedeğe (.bak) Geri Dön' }}
+                        </button>
+                    </div>
+                    <div class="d-flex flex-column gap-3">
+                        <div v-for="rev in configHistory" :key="rev.generation" class="zmax-metric-box">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                                <div>
+                                    <strong class="text-orange">Revizyon #{{ rev.generation }}</strong>
+                                    <span class="ms-2 text-white-custom">{{ rev.action }}</span>
+                                    <span class="ms-2 small text-muted-custom">{{ rev.timestamp }}</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="status-capsule status-active">{{ rev.status }}</span>
+                                    <button v-if="rev.has_snapshot" type="button" class="btn-zmax btn-ghost btn-sm-compact" :disabled="rollingBack" @click="rollbackTo(rev.generation)">
+                                        Bu Sürüme Dön
+                                    </button>
+                                </div>
+                            </div>
+                            <div v-if="rev.diff_lines && rev.diff_lines.length" class="zmax-diff-box">
+                                <div v-for="(line, idx) in rev.diff_lines" :key="idx" :class="diffLineClass(line)">
+                                    {{ line }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Harici Uygulama Ekleme Modalı -->
-                <div v-if="showExtAppModal" class="d-flex align-items-center justify-content-center p-3" style="position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 1060;" @click.self="showExtAppModal = false">
-                    <div class="panel-card w-100 mb-0" style="max-width: 520px;">
+                <div v-if="showExtAppModal" class="d-flex align-items-center justify-content-center p-3 zmax-modal-backdrop" @click.self="showExtAppModal = false">
+                    <div class="panel-card w-100 mb-0 zmax-modal-card zmax-modal-md">
                         <div class="panel-header">
                             <h3 class="panel-title"><span>{{ t('modal_extapp_title') || 'Harici Uygulama Havuzu Ekle/Düzenle' }}</span></h3>
                             <button type="button" class="btn-zmax btn-ghost btn-sm-compact" @click="showExtAppModal = false">✕</button>
@@ -464,8 +659,8 @@
                 </div>
 
                 <!-- Handler Ekleme Modalı -->
-                <div v-if="showHandlerModal" class="d-flex align-items-center justify-content-center p-3" style="position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 1060;" @click.self="showHandlerModal = false">
-                    <div class="panel-card w-100 mb-0" style="max-width: 480px;">
+                <div v-if="showHandlerModal" class="d-flex align-items-center justify-content-center p-3 zmax-modal-backdrop" @click.self="showHandlerModal = false">
+                    <div class="panel-card w-100 mb-0 zmax-modal-card zmax-modal-sm">
                         <div class="panel-header">
                             <h3 class="panel-title"><span>{{ t('modal_handler_title') || 'Script Handler Eşleme Kuralı' }}</span></h3>
                             <button type="button" class="btn-zmax btn-ghost btn-sm-compact" @click="showHandlerModal = false">✕</button>
@@ -497,4 +692,3 @@
         `
     };
 })(window);
-

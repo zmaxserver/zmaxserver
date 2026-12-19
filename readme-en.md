@@ -56,7 +56,7 @@ ZMax Server processes incoming network packets through an 8-stage modular pipeli
 
 ---
 
-## 3. Live Server Validation Results (`13.143.223.6`)
+## 3. Live Server Validation Results
 
 Verified on production AlmaLinux 8.10 x86_64:
 
@@ -66,7 +66,7 @@ Verified on production AlmaLinux 8.10 x86_64:
 2. **Web Server Port 80 (HTTP):**
    - Status: `HTTP/1.1 200 OK`
 3. **WebAdmin Port 19485 (HTTPS):**
-   - Endpoint: `https://panel.ommicode.com:19485/?token=zmax_sec_adm_9f8b2a3c7e1d4085`
+   - Endpoint: `https://<sunucu>:19485/`
    - Status: `HTTP/1.1 200 OK` (SAMEORIGIN, `frame-ancestors 'self'`)
 4. **Tenant Network Isolation:**
    - Validated via `nftables`: `nobody` (UID 65534) upstream socket access preserved; unprivileged tenant UID space (>= 5000) shielded from internal control ports (`8025`, `8035`, `8055`, `8788`).
@@ -101,3 +101,4 @@ kill -HUP $(pidof zmax)
 - [Comprehensive Test Verification Ledger](testler.md)
 - [Visual Architecture Diagram](docs/mimari/zmax_mimari_semasi.html)
 - [Turkish Documentation (Türkçe Belgeler)](readme-tr.md)
+

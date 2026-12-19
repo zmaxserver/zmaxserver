@@ -126,6 +126,8 @@ pub async fn reload_runtime_state_with_alpn(
     crate::config::acme::apply_global_acme_root(&new_cfg, &state.base_dir);
 
     state.tls.set_strict_sni(new_cfg.listeners.https.strict_sni);
+    state.admin_tls.set_strict_sni(true);
+    state.api_tls.set_strict_sni(true);
     refresh_tls_certs(&state.tls, &loaded_vhosts, &state.base_dir).await;
     refresh_listener_tls_cert(
         &state.admin_tls,

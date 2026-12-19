@@ -14,7 +14,7 @@ use std::time::Duration;
 use tokio::io::AsyncWriteExt;
 use zmax_config::{
     resolve_path, serialize_vhost_toml, validate_domain,
-    LoadedModules, LoadedVHost, VHostEntry, ZMaxConfig, KNOWN_PANEL_PORTS,
+    LoadedVHost, VHostEntry, ZMaxConfig, KNOWN_PANEL_PORTS,
 };
 use zmax_httpparser::{
     read_http1_request_buffered, HttpReadError, HttpReadLimits, HttpRequestData,
@@ -105,7 +105,7 @@ where
             format!("Access-Control-Allow-Origin: {}\r\n", cors_origin.trim())
         };
         let resp = format!(
-            "HTTP/1.1 204 No Content\r\n{}Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, Authorization, X-ZMax-Token, X-ZMax-Purge-Key\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            "HTTP/1.1 204 No Content\r\n{}Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, Authorization, X-ZMax-Token, X-ZMax-Purge-Key, X-ZMax-SSE-Ticket, X-ZMax-Tenant\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
             cors_header
         );
         socket.write_all(resp.as_bytes()).await?;
@@ -143,34 +143,107 @@ where
     }
 
     // Token kontrolü (yapılandırılmışsa veya dinleyici loopback dışındaysa zorunlu)
-    match authorize_role(req, &expected_token, &read_token, require_token, local) {
+    // SSE akışlarında tek kullanımlık bilet (X-ZMax-SSE-Ticket veya ?ticket=) desteklenir.
+    let auth_ctx = if req.method.eq_ignore_ascii_case("GET") && is_sse_stream_path(&req_path) {
+        if let Some(ticket) = extract_sse_ticket(req) {
+            match global_sse_ticket_store().consume(&ticket) {
+                Some(entry) => Some((entry.role, entry.tenant_scope)),
+                None => None,
+            }
+        } else {
+            authorize_role_with_scope(req, &expected_token, &read_token, require_token, local)
+        }
+    } else {
+        authorize_role_with_scope(req, &expected_token, &read_token, require_token, local)
+    };
+
+    let (auth_role, tenant_scope) = match auth_ctx {
         None => {
             guard::kaydet_basarisiz(state).await;
-            let err = r#"{"ok":false,"error":"Yetkisiz erisim: Gecerli Bearer veya X-ZMax-Token gerekli."}"#;
+            let err = r#"{"ok":false,"error":"Yetkisiz erisim: Gecerli Bearer, X-ZMax-Token veya SSE bileti gerekli."}"#;
             send_json_response(socket, 401, "Unauthorized", &cors_origin, err).await?;
             return Ok(true);
         }
-        Some(AuthRole::Read) if !read_role_allowed(&req.method, &req_path) => {
+        Some((AuthRole::Read, _))
+            if !read_role_allowed(&req.method, &req_path)
+                && !is_sse_ticket_issue_request(&req.method, &req_path) =>
+        {
             let err = r#"{"ok":false,"error":"Yasak: okuma rolu bu islem icin yetkili degil, yonetim tokeni gerekli."}"#;
             send_json_response(socket, 403, "Forbidden", &cors_origin, err).await?;
             return Ok(true);
         }
-        Some(_) => {}
+        Some((AuthRole::TenantScoped, _))
+            if !tenant_scoped_allowed(&req.method, &req_path)
+                && !is_sse_ticket_issue_request(&req.method, &req_path) =>
+        {
+            let err = r#"{"ok":false,"error":"Yasak: kiraci kapsamli token bu uc nokta icin yetkili degil."}"#;
+            send_json_response(socket, 403, "Forbidden", &cors_origin, err).await?;
+            return Ok(true);
+        }
+        Some(ctx) => ctx,
+    };
+
+    // Tek kullanımlık SSE bileti üretimi (POST /api/v1/auth/sse-ticket)
+    if clean_req_path == "/api/v1/auth/sse-ticket" {
+        if !req.method.eq_ignore_ascii_case("POST") {
+            let err = r#"{"ok":false,"error":"Yonteme izin verilmiyor (Method Not Allowed)"}"#;
+            send_json_response(socket, 405, "Method Not Allowed", &cors_origin, err).await?;
+            return Ok(true);
+        }
+        let scope_for_ticket = tenant_scope.clone().or_else(|| extract_tenant_scope(req));
+        let Some((ticket, expires_in)) = global_sse_ticket_store().issue(auth_role, scope_for_ticket.clone()) else {
+            let err = r#"{"ok":false,"error":"SSE bilet kapasitesi dolu, lutfen tekrar deneyin."}"#;
+            send_json_response(socket, 503, "Service Unavailable", &cors_origin, err).await?;
+            return Ok(true);
+        };
+        let role_str = match auth_role {
+            AuthRole::Admin => "admin",
+            AuthRole::Read => "read",
+            AuthRole::TenantScoped => "tenant",
+        };
+        let payload = serde_json::json!({
+            "ok": true,
+            "ticket": ticket,
+            "expires_in": expires_in,
+            "role": role_str,
+            "tenant_scope": scope_for_ticket,
+        })
+        .to_string();
+        send_json_response(socket, 200, "OK", &cors_origin, &payload).await?;
+        return Ok(true);
     }
 
-    if bridge::handle(socket, req, state, &req_path, &cors_origin).await? {
-        return Ok(true);
-    }
-    if routes::system::handle(socket, req, state, &req_path, &cors_origin).await? {
-        return Ok(true);
-    }
-    if routes::security_cache::handle(socket, req, state, &req_path, &cors_origin).await? {
-        return Ok(true);
-    }
-    if routes::logs::handle(socket, req, state, &req_path, &cors_origin).await? {
-        return Ok(true);
-    }
-    if routes::vhosts::handle(socket, req, state, &req_path, &cors_origin).await? {
+    let handled = AKTIF_TENANT_SCOPE
+        .scope(tenant_scope, async {
+            if bridge::handle(socket, req, state, &req_path, &cors_origin).await? {
+                return Ok::<bool, Box<dyn std::error::Error + Send + Sync>>(true);
+            }
+            if routes::runtime::handle(socket, req, state, &req_path, &cors_origin).await? {
+                return Ok(true);
+            }
+            if routes::security_center::handle(socket, req, state, &req_path, &cors_origin).await? {
+                return Ok(true);
+            }
+            if routes::system::handle(socket, req, state, &req_path, &cors_origin).await? {
+                return Ok(true);
+            }
+            if routes::security_cache::handle(socket, req, state, &req_path, &cors_origin).await? {
+                return Ok(true);
+            }
+            if routes::logs::handle(socket, req, state, &req_path, &cors_origin).await? {
+                return Ok(true);
+            }
+            if routes::isolation::handle(socket, req, state, &req_path, &cors_origin).await? {
+                return Ok(true);
+            }
+            if routes::vhosts::handle(socket, req, state, &req_path, &cors_origin).await? {
+                return Ok(true);
+            }
+            Ok(false)
+        })
+        .await?;
+
+    if handled {
         return Ok(true);
     }
 
@@ -405,6 +478,7 @@ token = "api-secret-token"
                 total_requests: AtomicU64::new(17),
                 cache_hits: AtomicU64::new(11),
                 cache_misses: AtomicU64::new(6),
+                ep_508_faults: AtomicU64::new(0),
             },
         });
         state
@@ -774,6 +848,7 @@ path = "conf/vhosts"
                 total_requests: AtomicU64::new(0),
                 cache_hits: AtomicU64::new(0),
                 cache_misses: AtomicU64::new(0),
+                ep_508_faults: AtomicU64::new(0),
             },
         });
 
@@ -1122,6 +1197,7 @@ path = "conf/vhosts"
                 total_requests: AtomicU64::new(0),
                 cache_hits: AtomicU64::new(0),
                 cache_misses: AtomicU64::new(0),
+                ep_508_faults: AtomicU64::new(0),
             },
         });
 

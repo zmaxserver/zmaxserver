@@ -172,6 +172,7 @@ fn build_kart8_test_state(tag: &str, mod_fastcgi_toml: Option<&str>) -> Arc<Serv
             total_requests: std::sync::atomic::AtomicU64::new(0),
             cache_hits: std::sync::atomic::AtomicU64::new(0),
             cache_misses: std::sync::atomic::AtomicU64::new(0),
+            ep_508_faults: std::sync::atomic::AtomicU64::new(0),
         },
     })
 }

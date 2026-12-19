@@ -1316,6 +1316,9 @@ pub struct VHostEntry {
     // [ols-parity] vHost düzeyinde betik işleyicileri
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub script_handlers: Vec<ScriptHandlerConfig>,
+    // [izolasyon] Çok kiracılı kaynak, CageFS, DB Governor, Egress ve Uygulama izolasyonu
+    #[serde(default)]
+    pub isolation: VHostIsolationSection,
 }
 
 pub type VHostConfig = VHostEntry;
@@ -1351,6 +1354,7 @@ impl Default for VHostEntry {
             contexts: Vec::new(),
             ext_apps: Vec::new(),
             script_handlers: Vec::new(),
+            isolation: VHostIsolationSection::default(),
         }
     }
 }
@@ -1466,6 +1470,8 @@ impl VHostEntry {
         self.proxy_ext.validate("vhost.proxy_ext")?;
         // [kart-9] Basic Authentication bölüm doğrulaması
         self.auth.validate(&format!("vHost '{}'", self.name))?;
+        // [izolasyon] vHost izolasyon, DB, egress ve uygulama sınır doğrulaması
+        self.isolation.validate()?;
         for ctx in &self.contexts {
             ctx.validate()?;
         }
@@ -2000,6 +2006,513 @@ impl Default for VHostHeadersSection {
     }
 }
 
+fn default_isolation_profile() -> String {
+    "standard".to_string()
+}
+
+fn default_isolation_ep_status_code() -> u16 {
+    508
+}
+
+fn default_isolation_off() -> String {
+    "off".to_string()
+}
+
+fn default_snuffleupagus_profile() -> String {
+    "wordpress".to_string()
+}
+
+fn default_egress_allow_outbound_ports() -> Vec<u16> {
+    vec![80, 443]
+}
+
+/// Sanal konak (vHost) veritabanı izolasyonu ve DB Governor yapılandırma bölümü.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[serde(default)]
+pub struct VHostDbIsolationSection {
+    /// Veritabanı izolasyon modu (`off`, `shared_governed`, `isolated_podman`).
+    #[serde(default = "default_isolation_off")]
+    pub mode: String,
+    /// Kiracı başına eşzamanlı maksimum veritabanı bağlantısı.
+    pub max_connections: u32,
+    /// Tek bir sorgunun maksimum çalışma süresi (saniye).
+    pub max_query_time_sec: u32,
+    /// 1 saniyelik kayan pencere CPU süresi limiti (ms).
+    pub window_1s_cpu_ms: u64,
+    /// 1 dakikalık kayan pencere CPU süresi limiti (ms).
+    pub window_1m_cpu_ms: u64,
+}
+
+impl Default for VHostDbIsolationSection {
+    fn default() -> Self {
+        Self {
+            mode: default_isolation_off(),
+            max_connections: 25,
+            max_query_time_sec: 15,
+            window_1s_cpu_ms: 800,
+            window_1m_cpu_ms: 15000,
+        }
+    }
+}
+
+impl VHostDbIsolationSection {
+    /// Veritabanı izolasyon modunu doğrular (`off | shared_governed | isolated_podman`).
+    pub fn validate(&self) -> Result<(), String> {
+        let mode = self.mode.trim().to_ascii_lowercase();
+        if !matches!(mode.as_str(), "off" | "shared_governed" | "isolated_podman") {
+            return Err(format!(
+                "Geçersiz vhost.isolation.db.mode değeri: '{}' (beklenen: off, shared_governed, isolated_podman)",
+                self.mode
+            ));
+        }
+        Ok(())
+    }
+}
+
+/// Sanal konak (vHost) giden ağ (egress) ve SMTP spam kalkanı yapılandırma bölümü.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[serde(default)]
+pub struct VHostEgressSection {
+    /// Egress filtreleme modu (`off`, `monitor`, `restricted`).
+    #[serde(default = "default_isolation_off")]
+    pub mode: String,
+    /// Kiracı süreçlerinin 25, 465 ve 587 SMTP portlarına çıkışını engeller.
+    #[serde(default = "default_true")]
+    pub block_smtp_ports: bool,
+    /// İzin verilen giden TCP/UDP port listesi.
+    #[serde(default = "default_egress_allow_outbound_ports")]
+    pub allow_outbound_ports: Vec<u16>,
+}
+
+impl Default for VHostEgressSection {
+    fn default() -> Self {
+        Self {
+            mode: default_isolation_off(),
+            block_smtp_ports: true,
+            allow_outbound_ports: default_egress_allow_outbound_ports(),
+        }
+    }
+}
+
+impl VHostEgressSection {
+    /// Giden ağ (egress) izolasyon modunu doğrular (`off | monitor | restricted`) ve geçersiz portları reddeder.
+    pub fn validate(&self) -> Result<(), String> {
+        let mode = self.mode.trim().to_ascii_lowercase();
+        if !matches!(mode.as_str(), "off" | "monitor" | "restricted") {
+            return Err(format!(
+                "Geçersiz vhost.isolation.egress.mode değeri: '{}' (beklenen: off, monitor, restricted)",
+                self.mode
+            ));
+        }
+        if self.allow_outbound_ports.contains(&0) {
+            return Err(
+                "Geçersiz vhost.isolation.egress.allow_outbound_ports değeri: port 0 kullanılamaz"
+                    .to_string(),
+            );
+        }
+        Ok(())
+    }
+}
+
+/// Sanal konak (vHost) izole uygulama çalışma ortamı (Node.js / Python / Ruby) yapılandırma bölümü.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Default)]
+#[serde(default)]
+pub struct VHostAppSection {
+    /// İzole uygulama çalışma ortamının etkin olup olmadığı.
+    pub enabled: bool,
+    /// Uygulama çalışma zamanı (`node`, `python`, `ruby` vb.).
+    pub runtime: String,
+    /// Uygulama giriş dosyası veya modülü (örn: `app.js`, `wsgi.py`).
+    pub entry: String,
+    /// Uygulamanın dinlediği yerel port (0 = soket veya kapalı).
+    pub port: u16,
+    /// Uygulamanın dinlediği Unix Domain Socket yolu.
+    pub socket: String,
+}
+
+/// Sanal konak (vHost) çok kiracılı LVE, CageFS, EP 508, DB, Egress ve App izolasyon yapılandırması.
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq)]
+#[serde(default)]
+pub struct VHostIsolationSection {
+    /// Kiracı izolasyonunun etkin olup olmadığı.
+    pub enabled: bool,
+    /// Barındırma kaynak profili (`starter`, `standard`, `business`, `vip`, `custom`).
+    #[serde(default = "default_isolation_profile")]
+    pub profile: String,
+    /// İşletim sistemi kiracı kullanıcı adı (örn: `web101`).
+    pub tenant_user: String,
+    /// Kontrol paneli abonelik kimliği (örn: `sub_42`).
+    pub subscription_id: String,
+    /// CPU kotası yüzdesi (`100` = 1 çekirdek).
+    pub cpu_quota_percent: u32,
+    /// Yumuşak bellek sınırı (`MemoryHigh`, MB).
+    pub mem_high_mb: u64,
+    /// Sert bellek sınırı (`MemoryMax`, MB).
+    pub mem_max_mb: u64,
+    /// Takas alanı bellek sınırı (`MemorySwapMax`, MB; 0 = kapalı).
+    pub mem_swap_max_mb: u64,
+    /// Disk okuma bant genişliği limiti (bayt/sn).
+    pub io_read_bps: u64,
+    /// Disk yazma bant genişliği limiti (bayt/sn).
+    pub io_write_bps: u64,
+    /// Maksimum saniye başı G/Ç işlemi (IOPS).
+    pub iops_max: u32,
+    /// Maksimum süreç/görev sayısı (`TasksMax`).
+    pub nproc_max: u32,
+    /// Eşzamanlı Entry Process (EP) sınırı (aşılınca HTTP `ep_status_code` döner).
+    pub entry_processes: usize,
+    /// EP semafor kuyruk bekleme zaman aşımı (ms).
+    pub ep_queue_timeout_ms: u64,
+    /// EP sınırı aşıldığında döndürülecek HTTP durum kodu (`508`, `503` veya `429`).
+    #[serde(default = "default_isolation_ep_status_code")]
+    pub ep_status_code: u16,
+    /// Dosya sistemi / süreç kafesi modu (`off`, `systemd`, `systemd_landlock`, `nsjail`).
+    #[serde(default = "default_isolation_off")]
+    pub cage_mode: String,
+    /// CageFS içine kontrollü bağlanacak CLI araçları beyaz listesi.
+    pub cli_allowlist: Vec<String>,
+    /// PHP Snuffleupagus sanal yama modu (`off`, `simulation`, `enforce`).
+    #[serde(default = "default_isolation_off")]
+    pub snuffleupagus_mode: String,
+    /// Snuffleupagus kural profili (örn: `wordpress`).
+    #[serde(default = "default_snuffleupagus_profile")]
+    pub snuffleupagus_profile: String,
+    /// Kiracıya özel izole Redis/Valkey Unix soket yolu.
+    pub redis_isolated_socket: String,
+    /// Veritabanı izolasyonu ve DB Governor ayarları.
+    pub db: VHostDbIsolationSection,
+    /// Giden ağ (egress) ve SMTP kalkanı ayarları.
+    pub egress: VHostEgressSection,
+    /// İzole Node.js/Python/Ruby uygulama ayarları.
+    pub app: VHostAppSection,
+}
+
+impl Default for VHostIsolationSection {
+    fn default() -> Self {
+        Self {
+            enabled: false,
+            profile: default_isolation_profile(),
+            tenant_user: String::new(),
+            subscription_id: String::new(),
+            cpu_quota_percent: 100,
+            mem_high_mb: 768,
+            mem_max_mb: 1024,
+            mem_swap_max_mb: 0,
+            io_read_bps: 52_428_800,
+            io_write_bps: 26_214_400,
+            iops_max: 2000,
+            nproc_max: 64,
+            entry_processes: 20,
+            ep_queue_timeout_ms: 1500,
+            ep_status_code: default_isolation_ep_status_code(),
+            cage_mode: default_isolation_off(),
+            cli_allowlist: Vec::new(),
+            snuffleupagus_mode: default_isolation_off(),
+            snuffleupagus_profile: default_snuffleupagus_profile(),
+            redis_isolated_socket: String::new(),
+            db: VHostDbIsolationSection::default(),
+            egress: VHostEgressSection::default(),
+            app: VHostAppSection::default(),
+        }
+    }
+}
+
+impl VHostIsolationSection {
+    /// Hazır barındırma profilinden (`starter`, `standard`, `business`, `vip`) yeni izolasyon yapılandırması üretir.
+    /// Bilinmeyen profil adları güvenli varsayılan olarak `standard` profiline düşer.
+    pub fn from_profile(profile: &str) -> Self {
+        match profile.trim().to_ascii_lowercase().as_str() {
+            "starter" => Self {
+                enabled: true,
+                profile: "starter".to_string(),
+                cpu_quota_percent: 50,
+                mem_high_mb: 384,
+                mem_max_mb: 512,
+                mem_swap_max_mb: 0,
+                io_read_bps: 20 * 1024 * 1024,
+                io_write_bps: 10 * 1024 * 1024,
+                iops_max: 1000,
+                nproc_max: 32,
+                entry_processes: 10,
+                cage_mode: "systemd_landlock".to_string(),
+                snuffleupagus_mode: "simulation".to_string(),
+                db: VHostDbIsolationSection {
+                    mode: "shared_governed".to_string(),
+                    max_connections: 15,
+                    ..VHostDbIsolationSection::default()
+                },
+                egress: VHostEgressSection {
+                    mode: "restricted".to_string(),
+                    ..VHostEgressSection::default()
+                },
+                ..Self::default()
+            },
+            "business" => Self {
+                enabled: true,
+                profile: "business".to_string(),
+                cpu_quota_percent: 200,
+                mem_high_mb: 1536,
+                mem_max_mb: 2048,
+                mem_swap_max_mb: 0,
+                io_read_bps: 100 * 1024 * 1024,
+                io_write_bps: 50 * 1024 * 1024,
+                iops_max: 4000,
+                nproc_max: 128,
+                entry_processes: 40,
+                cage_mode: "systemd_landlock".to_string(),
+                snuffleupagus_mode: "enforce".to_string(),
+                db: VHostDbIsolationSection {
+                    mode: "shared_governed".to_string(),
+                    max_connections: 50,
+                    ..VHostDbIsolationSection::default()
+                },
+                egress: VHostEgressSection {
+                    mode: "restricted".to_string(),
+                    ..VHostEgressSection::default()
+                },
+                ..Self::default()
+            },
+            "vip" => Self {
+                enabled: true,
+                profile: "vip".to_string(),
+                cpu_quota_percent: 400,
+                mem_high_mb: 3072,
+                mem_max_mb: 4096,
+                mem_swap_max_mb: 0,
+                io_read_bps: 250 * 1024 * 1024,
+                io_write_bps: 150 * 1024 * 1024,
+                iops_max: 8000,
+                nproc_max: 256,
+                entry_processes: 80,
+                cage_mode: "systemd_landlock".to_string(),
+                snuffleupagus_mode: "enforce".to_string(),
+                db: VHostDbIsolationSection {
+                    mode: "isolated_podman".to_string(),
+                    max_connections: 100,
+                    ..VHostDbIsolationSection::default()
+                },
+                egress: VHostEgressSection {
+                    mode: "monitor".to_string(),
+                    ..VHostEgressSection::default()
+                },
+                ..Self::default()
+            },
+            "custom" => Self {
+                enabled: true,
+                profile: "custom".to_string(),
+                cage_mode: "systemd_landlock".to_string(),
+                snuffleupagus_mode: "simulation".to_string(),
+                db: VHostDbIsolationSection {
+                    mode: "shared_governed".to_string(),
+                    ..VHostDbIsolationSection::default()
+                },
+                egress: VHostEgressSection {
+                    mode: "restricted".to_string(),
+                    ..VHostEgressSection::default()
+                },
+                ..Self::default()
+            },
+            _ => Self {
+                enabled: true,
+                profile: "standard".to_string(),
+                cpu_quota_percent: 100,
+                mem_high_mb: 768,
+                mem_max_mb: 1024,
+                mem_swap_max_mb: 0,
+                io_read_bps: 50 * 1024 * 1024,
+                io_write_bps: 25 * 1024 * 1024,
+                iops_max: 2000,
+                nproc_max: 64,
+                entry_processes: 20,
+                cage_mode: "systemd_landlock".to_string(),
+                snuffleupagus_mode: "enforce".to_string(),
+                db: VHostDbIsolationSection {
+                    mode: "shared_governed".to_string(),
+                    max_connections: 25,
+                    ..VHostDbIsolationSection::default()
+                },
+                egress: VHostEgressSection {
+                    mode: "restricted".to_string(),
+                    ..VHostEgressSection::default()
+                },
+                ..Self::default()
+            },
+        }
+    }
+
+    /// İzolasyon yapılandırmasının tüm alanlarını ve güvenlik sınırlarını doğrular.
+    pub fn validate(&self) -> Result<(), String> {
+        let profile = self.profile.trim().to_ascii_lowercase();
+        if !matches!(
+            profile.as_str(),
+            "starter" | "standard" | "business" | "vip" | "custom"
+        ) {
+            return Err(format!(
+                "Geçersiz vhost.isolation.profile değeri: '{}' (beklenen: starter, standard, business, vip, custom)",
+                self.profile
+            ));
+        }
+
+        if !matches!(self.ep_status_code, 503 | 508 | 429) {
+            return Err(format!(
+                "Geçersiz vhost.isolation.ep_status_code değeri: {} (beklenen: 503, 508 veya 429)",
+                self.ep_status_code
+            ));
+        }
+
+        if self.mem_high_mb > self.mem_max_mb {
+            return Err(format!(
+                "Geçersiz bellek sınırı: mem_high_mb ({}) değeri mem_max_mb ({}) değerini aşamaz",
+                self.mem_high_mb, self.mem_max_mb
+            ));
+        }
+
+        if !self.tenant_user.is_empty() && !is_safe_tenant_user(&self.tenant_user) {
+            return Err(format!(
+                "Geçersiz vhost.isolation.tenant_user değeri: '{}' (yol geçişi veya kabuk karakterleri içeremez)",
+                self.tenant_user
+            ));
+        }
+
+        let cage_mode = self.cage_mode.trim().to_ascii_lowercase();
+        if !matches!(
+            cage_mode.as_str(),
+            "off" | "systemd" | "systemd_landlock" | "nsjail"
+        ) {
+            return Err(format!(
+                "Geçersiz vhost.isolation.cage_mode değeri: '{}' (beklenen: off, systemd, systemd_landlock, nsjail)",
+                self.cage_mode
+            ));
+        }
+
+        let snuffle_mode = self.snuffleupagus_mode.trim().to_ascii_lowercase();
+        if !matches!(snuffle_mode.as_str(), "off" | "simulation" | "enforce") {
+            return Err(format!(
+                "Geçersiz vhost.isolation.snuffleupagus_mode değeri: '{}' (beklenen: off, simulation, enforce)",
+                self.snuffleupagus_mode
+            ));
+        }
+
+        if !self.subscription_id.is_empty()
+            && (self.subscription_id.contains("..")
+                || self
+                    .subscription_id
+                    .chars()
+                    .any(|c| c == '\0' || c.is_control()))
+        {
+            return Err(format!(
+                "Geçersiz vhost.isolation.subscription_id değeri: '{}'",
+                self.subscription_id
+            ));
+        }
+
+        if !self.snuffleupagus_profile.is_empty()
+            && !is_safe_profile_identifier(&self.snuffleupagus_profile)
+        {
+            return Err(format!(
+                "Geçersiz vhost.isolation.snuffleupagus_profile değeri: '{}'",
+                self.snuffleupagus_profile
+            ));
+        }
+
+        for cli in &self.cli_allowlist {
+            if !is_safe_cli_allowlist_entry(cli) {
+                return Err(format!(
+                    "Geçersiz vhost.isolation.cli_allowlist öğesi: '{}'",
+                    cli
+                ));
+            }
+        }
+
+        if !self.redis_isolated_socket.is_empty()
+            && (self.redis_isolated_socket.contains("..")
+                || self.redis_isolated_socket.contains('\0'))
+        {
+            return Err(format!(
+                "Geçersiz vhost.isolation.redis_isolated_socket yolu: '{}'",
+                self.redis_isolated_socket
+            ));
+        }
+
+        if !self.app.runtime.is_empty()
+            && !is_safe_profile_identifier(&self.app.runtime)
+        {
+            return Err(format!(
+                "Geçersiz vhost.isolation.app.runtime değeri: '{}'",
+                self.app.runtime
+            ));
+        }
+
+        if !self.app.entry.is_empty()
+            && (self.app.entry.contains("..")
+                || self.app.entry.chars().any(|c| c == '\0' || c.is_control()))
+        {
+            return Err(format!(
+                "Geçersiz vhost.isolation.app.entry yolu: '{}'",
+                self.app.entry
+            ));
+        }
+
+        if !self.app.socket.is_empty()
+            && (self.app.socket.contains("..") || self.app.socket.contains('\0'))
+        {
+            return Err(format!(
+                "Geçersiz vhost.isolation.app.socket yolu: '{}'",
+                self.app.socket
+            ));
+        }
+
+        self.db.validate()?;
+        self.egress.validate()?;
+        Ok(())
+    }
+}
+
+/// Kiracı kullanıcı adının yol geçişi (`..`, `/`, `\`), ayrıcalıklı sistem adları ve kabuk metakarakterleri içermediğini doğrular.
+fn is_safe_tenant_user(user: &str) -> bool {
+    if user.is_empty()
+        || user.len() > 64
+        || user.starts_with('-')
+        || user.starts_with('.')
+        || user.contains("..")
+    {
+        return false;
+    }
+    let lower = user.to_ascii_lowercase();
+    if matches!(
+        lower.as_str(),
+        "root" | "daemon" | "bin" | "sys" | "sync" | "shutdown" | "halt" | "nobody"
+    ) {
+        return false;
+    }
+    user.bytes()
+        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+}
+
+/// Profil veya çalışma zamanı tanımlayıcılarının yol geçişi ve kabuk metakarakterleri içermediğini doğrular.
+fn is_safe_profile_identifier(val: &str) -> bool {
+    let trimmed = val.trim();
+    !trimmed.is_empty()
+        && trimmed == val
+        && trimmed.len() <= 64
+        && trimmed
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+        && !trimmed.contains("..")
+        && !trimmed.starts_with('.')
+}
+
+/// CLI beyaz liste girişinin yol geçişi veya kabuk enjeksiyon karakteri içermediğini doğrular.
+fn is_safe_cli_allowlist_entry(entry: &str) -> bool {
+    let trimmed = entry.trim();
+    if trimmed.is_empty() || trimmed != entry || trimmed.contains("..") || trimmed.contains('\0') {
+        return false;
+    }
+    trimmed.bytes().all(|b| {
+        b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.' | b'/')
+    })
+}
+
 #[derive(Debug, Clone)]
 pub struct LoadedVHost {
     pub entry: VHostEntry,
@@ -2234,6 +2747,7 @@ impl ZMaxConfig {
         let cors = self.listeners.api.cors_allow_origin.trim();
         if !cors.is_empty()
             && (cors == "*"
+                || cors.chars().any(|c| matches!(c, '\r' | '\n' | '\0'))
                 || (!cors.starts_with("http://") && !cors.starts_with("https://")))
         {
             return Err(format!(
@@ -3535,6 +4049,16 @@ cors_allow_origin = "https://panel.example.com"
         let err = wildcard.validate().expect_err("wildcard CORS reddedilmeli");
         assert!(err.contains("cors_allow_origin"), "{err}");
 
+        // CR/LF/NUL içeren origin başlık enjeksiyonu riski nedeniyle reddedilmeli.
+        let injected = ZMaxConfig::parse_toml(
+            "[listeners.api]\nenabled = true\naddress = \"127.0.0.1\"\nport = 19486\ncors_allow_origin = \"https://panel.example.com\\r\\nX-Ek: 1\"\n",
+        )
+        .expect("TOML ayrıştırılmalı");
+        let err = injected
+            .validate()
+            .expect_err("CR/LF içeren CORS reddedilmeli");
+        assert!(err.contains("cors_allow_origin"), "{err}");
+
         // Boş origin güvenli: CORS kapalı.
         let off = ZMaxConfig::parse_toml(
             "[listeners.api]\nenabled = true\naddress = \"127.0.0.1\"\nport = 19486\n",
@@ -4561,5 +5085,288 @@ rules = [
         let back_cfg: VHostRewriteConfig = section.into();
         assert_eq!(back_cfg.rules, parsed.rules);
         assert_eq!(back_cfg.inherit, parsed.inherit);
+    }
+
+    #[test]
+    fn test_vhost_isolation_defaults_and_toml_parse() {
+        let def = VHostEntry::default();
+        assert!(!def.isolation.enabled);
+        assert_eq!(def.isolation.profile, "standard");
+        assert_eq!(def.isolation.cpu_quota_percent, 100);
+        assert_eq!(def.isolation.mem_high_mb, 768);
+        assert_eq!(def.isolation.mem_max_mb, 1024);
+        assert_eq!(def.isolation.mem_swap_max_mb, 0);
+        assert_eq!(def.isolation.io_read_bps, 52_428_800);
+        assert_eq!(def.isolation.io_write_bps, 26_214_400);
+        assert_eq!(def.isolation.iops_max, 2000);
+        assert_eq!(def.isolation.nproc_max, 64);
+        assert_eq!(def.isolation.entry_processes, 20);
+        assert_eq!(def.isolation.ep_queue_timeout_ms, 1500);
+        assert_eq!(def.isolation.ep_status_code, 508);
+        assert_eq!(def.isolation.cage_mode, "off");
+        assert!(def.isolation.cli_allowlist.is_empty());
+        assert_eq!(def.isolation.snuffleupagus_mode, "off");
+        assert_eq!(def.isolation.snuffleupagus_profile, "wordpress");
+        assert!(def.isolation.redis_isolated_socket.is_empty());
+        assert_eq!(def.isolation.db.mode, "off");
+        assert_eq!(def.isolation.db.max_connections, 25);
+        assert_eq!(def.isolation.db.max_query_time_sec, 15);
+        assert_eq!(def.isolation.db.window_1s_cpu_ms, 800);
+        assert_eq!(def.isolation.db.window_1m_cpu_ms, 15000);
+        assert_eq!(def.isolation.egress.mode, "off");
+        assert!(def.isolation.egress.block_smtp_ports);
+        assert_eq!(def.isolation.egress.allow_outbound_ports, vec![80, 443]);
+        assert!(!def.isolation.app.enabled);
+        assert!(def.isolation.validate().is_ok());
+        assert!(def.validate().is_ok());
+
+        let toml_str = r#"
+[vhost]
+name = "isolated.example.com"
+document_root = "/var/www/vhosts/isolated.example.com/httpdocs"
+
+[vhost.isolation]
+enabled = true
+profile = "business"
+tenant_user = "web101"
+subscription_id = "sub_42"
+cpu_quota_percent = 200
+mem_high_mb = 1536
+mem_max_mb = 2048
+mem_swap_max_mb = 0
+io_read_bps = 104857600
+io_write_bps = 52428800
+iops_max = 4000
+nproc_max = 128
+entry_processes = 40
+ep_queue_timeout_ms = 2000
+ep_status_code = 508
+cage_mode = "systemd_landlock"
+cli_allowlist = ["wp", "composer", "git"]
+snuffleupagus_mode = "enforce"
+snuffleupagus_profile = "wordpress"
+redis_isolated_socket = "/run/zmax/redis-web101.sock"
+
+[vhost.isolation.db]
+mode = "shared_governed"
+max_connections = 50
+max_query_time_sec = 20
+window_1s_cpu_ms = 1200
+window_1m_cpu_ms = 25000
+
+[vhost.isolation.egress]
+mode = "restricted"
+block_smtp_ports = true
+allow_outbound_ports = [80, 443, 8443]
+
+[vhost.isolation.app]
+enabled = true
+runtime = "node"
+entry = "server.js"
+port = 3101
+socket = "/run/zmax/app-web101.sock"
+"#;
+        let parsed: VHostFileDocument =
+            toml::from_str(toml_str).expect("İzolasyonlu vHost TOML ayrıştırılmalı");
+        assert!(parsed.vhost.validate().is_ok());
+        let iso = &parsed.vhost.isolation;
+        assert!(iso.enabled);
+        assert_eq!(iso.profile, "business");
+        assert_eq!(iso.tenant_user, "web101");
+        assert_eq!(iso.subscription_id, "sub_42");
+        assert_eq!(iso.entry_processes, 40);
+        assert_eq!(iso.ep_status_code, 508);
+        assert_eq!(iso.cage_mode, "systemd_landlock");
+        assert_eq!(iso.cli_allowlist, vec!["wp", "composer", "git"]);
+        assert_eq!(iso.snuffleupagus_mode, "enforce");
+        assert_eq!(iso.db.mode, "shared_governed");
+        assert_eq!(iso.db.max_connections, 50);
+        assert_eq!(iso.egress.mode, "restricted");
+        assert_eq!(iso.egress.allow_outbound_ports, vec![80, 443, 8443]);
+        assert!(iso.app.enabled);
+        assert_eq!(iso.app.runtime, "node");
+        assert_eq!(iso.app.entry, "server.js");
+        assert_eq!(iso.app.port, 3101);
+        assert_eq!(iso.app.socket, "/run/zmax/app-web101.sock");
+
+        // TOML round-trip eşitliği
+        let serialized = serialize_vhost_toml(&parsed.vhost).unwrap();
+        let roundtrip: VHostFileDocument = toml::from_str(&serialized).unwrap();
+        assert_eq!(roundtrip.vhost.isolation, parsed.vhost.isolation);
+    }
+
+    #[test]
+    fn test_vhost_isolation_profiles_and_validation() {
+        let starter = VHostIsolationSection::from_profile("starter");
+        assert!(starter.enabled);
+        assert_eq!(starter.profile, "starter");
+        assert_eq!(starter.cpu_quota_percent, 50);
+        assert_eq!(starter.mem_high_mb, 384);
+        assert_eq!(starter.mem_max_mb, 512);
+        assert_eq!(starter.entry_processes, 10);
+        assert_eq!(starter.nproc_max, 32);
+        assert_eq!(starter.db.mode, "shared_governed");
+        assert_eq!(starter.db.max_connections, 15);
+        assert_eq!(starter.egress.mode, "restricted");
+        assert!(starter.validate().is_ok());
+
+        let standard = VHostIsolationSection::from_profile("standard");
+        assert_eq!(standard.cpu_quota_percent, 100);
+        assert_eq!(standard.mem_high_mb, 768);
+        assert_eq!(standard.mem_max_mb, 1024);
+        assert_eq!(standard.entry_processes, 20);
+        assert!(standard.validate().is_ok());
+
+        let business = VHostIsolationSection::from_profile("business");
+        assert_eq!(business.cpu_quota_percent, 200);
+        assert_eq!(business.mem_high_mb, 1536);
+        assert_eq!(business.mem_max_mb, 2048);
+        assert_eq!(business.entry_processes, 40);
+        assert_eq!(business.db.max_connections, 50);
+        assert!(business.validate().is_ok());
+
+        let vip = VHostIsolationSection::from_profile("vip");
+        assert_eq!(vip.cpu_quota_percent, 400);
+        assert_eq!(vip.mem_high_mb, 3072);
+        assert_eq!(vip.mem_max_mb, 4096);
+        assert_eq!(vip.entry_processes, 80);
+        assert_eq!(vip.db.mode, "isolated_podman");
+        assert_eq!(vip.db.max_connections, 100);
+        assert_eq!(vip.egress.mode, "monitor");
+        assert!(vip.validate().is_ok());
+
+        // Bilinmeyen profil standard'a düşer
+        let fallback = VHostIsolationSection::from_profile("bilinmeyen");
+        assert_eq!(fallback.profile, "standard");
+        assert!(fallback.validate().is_ok());
+
+        // Geçerli ep_status_code değerleri
+        for code in [503_u16, 508, 429] {
+            let mut s = VHostIsolationSection::default();
+            s.ep_status_code = code;
+            assert!(s.validate().is_ok(), "ep_status_code {} geçerli olmalı", code);
+        }
+
+        // Geçersiz ep_status_code
+        let mut bad_ep = VHostIsolationSection::default();
+        bad_ep.ep_status_code = 500;
+        assert!(bad_ep.validate().is_err());
+
+        // Geçersiz profil
+        let mut bad_prof = VHostIsolationSection::default();
+        bad_prof.profile = "enterprise_unknown".to_string();
+        assert!(bad_prof.validate().is_err());
+
+        // Sınır değeri: mem_high_mb == mem_max_mb kabul edilmeli
+        let mut eq_mem = VHostIsolationSection::default();
+        eq_mem.mem_high_mb = 1024;
+        eq_mem.mem_max_mb = 1024;
+        assert!(eq_mem.validate().is_ok());
+
+        // mem_high_mb > mem_max_mb reddedilmeli
+        let mut bad_mem = VHostIsolationSection::default();
+        bad_mem.mem_high_mb = 2048;
+        bad_mem.mem_max_mb = 1024;
+        assert!(bad_mem.validate().is_err());
+
+        // Kısmi JSON deserialization testi (#[serde(default)] doğrulaması)
+        let partial_json = r#"{"name":"json-iso.test","isolation":{"enabled":true,"tenant_user":"web202"}}"#;
+        let vh_json = VHostEntry::parse_json(partial_json).expect("Kısmi JSON izolasyon ayrıştırılmalı");
+        assert!(vh_json.isolation.enabled);
+        assert_eq!(vh_json.isolation.tenant_user, "web202");
+        assert_eq!(vh_json.isolation.ep_status_code, 508);
+        assert_eq!(vh_json.isolation.db.mode, "off");
+        assert!(vh_json.validate().is_ok());
+
+        // Güvensiz cli_allowlist ve soket yolları reddedilmeli
+        let mut bad_cli = VHostIsolationSection::default();
+        bad_cli.cli_allowlist = vec!["wp;id".to_string()];
+        assert!(bad_cli.validate().is_err());
+
+        let mut bad_redis = VHostIsolationSection::default();
+        bad_redis.redis_isolated_socket = "/run/zmax/../etc/passwd".to_string();
+        assert!(bad_redis.validate().is_err());
+
+        let mut bad_app_sock = VHostIsolationSection::default();
+        bad_app_sock.app.socket = "/run/zmax/../app.sock".to_string();
+        assert!(bad_app_sock.validate().is_err());
+
+        // Güvensiz tenant_user değerleri reddedilmeli
+        for bad_user in [
+            "root",
+            "nobody",
+            "web..101",
+            "../root",
+            "web/101",
+            "web\\101",
+            "web;id",
+            "web$(whoami)",
+            "web`ls`",
+            "web 101",
+            "-web101",
+            ".hidden",
+            "web\0user",
+        ] {
+            let mut bad_u = VHostIsolationSection::default();
+            bad_u.tenant_user = bad_user.to_string();
+            assert!(
+                bad_u.validate().is_err(),
+                "Güvensiz tenant_user reddedilmeli: '{}'",
+                bad_user
+            );
+        }
+
+        // Geçerli tenant_user değerleri
+        for good_user in ["web101", "site_user-1", "u1001.domain"] {
+            let mut good_u = VHostIsolationSection::default();
+            good_u.tenant_user = good_user.to_string();
+            assert!(good_u.validate().is_ok(), "Geçerli tenant_user: '{}'", good_user);
+        }
+
+        // Snuffleupagus profili, egress port 0, subscription_id ve app.entry/runtime güvenlik kontrolleri
+        let mut bad_snuffle_prof = VHostIsolationSection::default();
+        bad_snuffle_prof.snuffleupagus_profile = "../../etc/passwd".to_string();
+        assert!(bad_snuffle_prof.validate().is_err());
+
+        let mut bad_egress_port = VHostIsolationSection::default();
+        bad_egress_port.egress.allow_outbound_ports = vec![0, 443];
+        assert!(bad_egress_port.validate().is_err());
+
+        let mut bad_sub = VHostIsolationSection::default();
+        bad_sub.subscription_id = "sub\n42".to_string();
+        assert!(bad_sub.validate().is_err());
+
+        let mut bad_app_entry = VHostIsolationSection::default();
+        bad_app_entry.app.entry = "../../etc/shadow".to_string();
+        assert!(bad_app_entry.validate().is_err());
+
+        let mut bad_app_rt = VHostIsolationSection::default();
+        bad_app_rt.app.runtime = "node;rm".to_string();
+        assert!(bad_app_rt.validate().is_err());
+
+        // Geçersiz modlar
+        let mut bad_cage = VHostIsolationSection::default();
+        bad_cage.cage_mode = "firejail".to_string();
+        assert!(bad_cage.validate().is_err());
+
+        let mut bad_db = VHostIsolationSection::default();
+        bad_db.db.mode = "unlimited".to_string();
+        assert!(bad_db.validate().is_err());
+
+        let mut bad_egress = VHostIsolationSection::default();
+        bad_egress.egress.mode = "allow_all".to_string();
+        assert!(bad_egress.validate().is_err());
+
+        let mut bad_snuffle = VHostIsolationSection::default();
+        bad_snuffle.snuffleupagus_mode = "block_all".to_string();
+        assert!(bad_snuffle.validate().is_err());
+
+        // VHostEntry::validate üzerinden de hata dönmeli
+        let mut vh = VHostEntry {
+            name: "bad-iso.example.com".to_string(),
+            ..VHostEntry::default()
+        };
+        vh.isolation.ep_status_code = 404;
+        assert!(vh.validate().is_err());
     }
 }

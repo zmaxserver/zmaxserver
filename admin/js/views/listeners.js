@@ -198,7 +198,7 @@
                         <div class="panel-card h-100 d-flex flex-column justify-content-between">
                             <div>
                                 <div class="d-flex justify-content-between align-items-start mb-2">
-                                    <h4 class="font-weight-bold text-white mb-0" style="font-size: 1.1rem;">
+                                    <h4 class="font-weight-bold text-white mb-0 listener-card-title">
                                         {{ l.name }}
                                     </h4>
                                     <span class="badge" :class="l.secure ? 'bg-success text-dark' : 'bg-secondary text-light'">
@@ -206,7 +206,7 @@
                                     </span>
                                 </div>
                                 <div class="mb-3">
-                                    <span class="text-orange font-monospace" style="font-size: 1.25rem; font-weight: 600;">
+                                    <span class="text-orange font-monospace listener-card-endpoint">
                                         {{ l.ip }}:{{ l.port }}
                                     </span>
                                 </div>
@@ -235,8 +235,8 @@
                 </div>
 
                 <!-- Dinleyici Ekle / Düzenle Modalı -->
-                <div v-if="showModal" class="d-flex align-items-center justify-content-center p-3" style="position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 1060;" @click.self="showModal = false">
-                    <div class="panel-card w-100 mb-0" style="max-width: 540px;">
+                <div v-if="showModal" class="d-flex align-items-center justify-content-center p-3 zmax-modal-backdrop-scroll" @click.self="showModal = false">
+                    <div class="panel-card w-100 mb-0 zmax-modal-card zmax-modal-lg-540">
                         <div class="panel-header">
                             <h3 class="panel-title"><span>{{ modalMode === 'create' ? (t('modal_add_listener') || 'Yeni Dinleyici Ekle') : (t('modal_edit_listener') || 'Dinleyiciyi Düzenle') }}</span></h3>
                             <button type="button" class="btn-zmax btn-ghost btn-sm-compact" @click="showModal = false">✕</button>
@@ -262,7 +262,7 @@
                                     <label class="form-check-label text-silver" for="secSw">{{ t('lbl_enable_ssl') || 'SSL / TLS Güvenli Bağlantı Etkin' }}</label>
                                 </div>
                             </div>
-                            <div v-if="form.secure" class="p-3 mb-3 rounded border border-separator" style="background: rgba(255,255,255,0.02);">
+                            <div v-if="form.secure" class="p-3 mb-3 rounded border border-separator listener-tls-box">
                                 <h6 class="text-orange small font-weight-bold mb-2">TLS Protokolleri & Özellikler</h6>
                                 <div class="d-flex gap-3 mb-3">
                                     <label class="small text-silver"><input type="checkbox" v-model="form.tls12"> TLSv1.2</label>
@@ -273,18 +273,18 @@
                                 <div class="row g-2">
                                     <div class="col-6">
                                         <label class="form-label small text-muted-custom">Sertifika Dosyası (.crt)</label>
-                                        <input type="text" v-model="form.cert_file" placeholder="/etc/ssl/server.crt" class="zmax-input w-100" style="font-size: 0.85rem;">
+                                        <input type="text" v-model="form.cert_file" placeholder="/etc/ssl/server.crt" class="zmax-input zmax-input-compact w-100">
                                     </div>
                                     <div class="col-6">
                                         <label class="form-label small text-muted-custom">Özel Anahtar (.key)</label>
-                                        <input type="text" v-model="form.key_file" placeholder="/etc/ssl/server.key" class="zmax-input w-100" style="font-size: 0.85rem;">
+                                        <input type="text" v-model="form.key_file" placeholder="/etc/ssl/server.key" class="zmax-input zmax-input-compact w-100">
                                     </div>
                                 </div>
                             </div>
 
                             <div class="mb-3">
                                 <label class="form-label small text-muted-custom">Eşleşen Sanal Konaklar (VHost Mappings)</label>
-                                <div class="p-2 rounded border border-separator" style="max-height: 110px; overflow-y: auto; background: rgba(0,0,0,0.2);">
+                                <div class="p-2 rounded border border-separator listener-vhosts-box">
                                     <label class="small text-silver d-flex align-items-center gap-1 mb-1">
                                         <input type="checkbox" value="*" :checked="form.assigned_vhosts.includes('*') || !form.assigned_vhosts.length" @change="toggleAllVhosts">
                                         * (Tüm Sanal Konaklar / Varsayılan)

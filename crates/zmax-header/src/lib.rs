@@ -74,59 +74,84 @@ impl SecurityHeadersPolicy {
         }
 
         let existing = collect_existing_header_names(out);
+        self.for_each_missing(&existing, is_https, |name, value| {
+            out.push_str(name);
+            out.push_str(": ");
+            out.push_str(value);
+            out.push_str("\r\n");
+        });
 
-        if is_https && self.hsts_enabled && !existing.contains("strict-transport-security") {
-            if self.hsts_include_subdomains {
-                out.push_str(&format!(
-                    "Strict-Transport-Security: max-age={}; includeSubDomains\r\n",
-                    self.hsts_max_age
-                ));
-            } else {
-                out.push_str(&format!(
-                    "Strict-Transport-Security: max-age={}\r\n",
-                    self.hsts_max_age
-                ));
+        if had_terminator {
+            out.push_str("\r\n");
+        }
+    }
+
+    /// HTTP/2 yanıt başlık listesine (`headers`) `append_headers` ile AYNI ilkeyi uygular:
+    /// HSTS yalnız `is_https` iken eklenir, mevcut başlıklar (büyük/küçük harf fark etmez)
+    /// ezilmez ve mükerrer yazılmaz, `hide_server_tokens` iken sürüm sızdıran başlıklar çıkarılır.
+    /// Eklenen başlık adları küçük harflidir (h2 gereği). Değeri h2 için geçersiz olan
+    /// (satır sonu veya görünür ASCII dışı karakter içeren) politika başlığı atlanır; aksi halde
+    /// h2 yanıt kurulamaz ve tüm akış düşerdi.
+    pub fn append_header_pairs(&self, headers: &mut Vec<(String, String)>, is_https: bool) {
+        if self.hide_server_tokens {
+            headers.retain(|(name, _)| !is_leaky_header_name(&name.trim().to_ascii_lowercase()));
+        }
+        let existing: HashSet<String> = headers
+            .iter()
+            .map(|(name, _)| name.trim().to_ascii_lowercase())
+            .collect();
+        self.for_each_missing(&existing, is_https, |name, value| {
+            if HeaderValue::from_str(value).is_ok() {
+                headers.push((name.to_ascii_lowercase(), value.to_string()));
             }
+        });
+    }
+
+    /// Mevcut başlıklarda (`existing`, küçük harfli ad) bulunmayan politika başlıklarını sırayla
+    /// bildirir. HTTP/1.1 metin bloğu ve HTTP/2 listesi aynı kümeyi bu tek yerden alır.
+    fn for_each_missing(
+        &self,
+        existing: &HashSet<String>,
+        is_https: bool,
+        mut emit: impl FnMut(&'static str, &str),
+    ) {
+        if is_https && self.hsts_enabled && !existing.contains("strict-transport-security") {
+            let value = if self.hsts_include_subdomains {
+                format!("max-age={}; includeSubDomains", self.hsts_max_age)
+            } else {
+                format!("max-age={}", self.hsts_max_age)
+            };
+            emit("Strict-Transport-Security", &value);
         }
 
         if self.x_content_type_options && !existing.contains("x-content-type-options") {
-            out.push_str("X-Content-Type-Options: nosniff\r\n");
+            emit("X-Content-Type-Options", "nosniff");
         }
 
-        if let Some(ref val) = self.x_frame_options {
-            let trimmed = val.trim();
-            if !trimmed.is_empty() && !existing.contains("x-frame-options") {
-                out.push_str(&format!("X-Frame-Options: {}\r\n", trimmed));
-            }
-        }
-
-        if let Some(ref val) = self.referrer_policy {
-            let trimmed = val.trim();
-            if !trimmed.is_empty() && !existing.contains("referrer-policy") {
-                out.push_str(&format!("Referrer-Policy: {}\r\n", trimmed));
-            }
-        }
-
-        if let Some(ref val) = self.content_security_policy {
-            let trimmed = val.trim();
-            if !trimmed.is_empty() && !existing.contains("content-security-policy") {
-                out.push_str(&format!("Content-Security-Policy: {}\r\n", trimmed));
-            }
-        }
-
-        if let Some(ref val) = self.permissions_policy {
-            let trimmed = val.trim();
-            if !trimmed.is_empty() && !existing.contains("permissions-policy") {
-                out.push_str(&format!("Permissions-Policy: {}\r\n", trimmed));
+        for (name, key, value) in [
+            ("X-Frame-Options", "x-frame-options", &self.x_frame_options),
+            ("Referrer-Policy", "referrer-policy", &self.referrer_policy),
+            (
+                "Content-Security-Policy",
+                "content-security-policy",
+                &self.content_security_policy,
+            ),
+            (
+                "Permissions-Policy",
+                "permissions-policy",
+                &self.permissions_policy,
+            ),
+        ] {
+            if let Some(val) = value {
+                let trimmed = val.trim();
+                if !trimmed.is_empty() && !existing.contains(key) {
+                    emit(name, trimmed);
+                }
             }
         }
 
         if self.hide_server_tokens && !existing.contains("server") {
-            out.push_str("Server: zmaxserver\r\n");
-        }
-
-        if had_terminator {
-            out.push_str("\r\n");
+            emit("Server", "zmaxserver");
         }
     }
 }
@@ -148,6 +173,14 @@ fn collect_existing_header_names(raw: &str) -> HashSet<String> {
     names
 }
 
+/// Sunucu/uygulama sürümünü sızdıran başlıklar (`lower` küçük harfli başlık adı olmalıdır).
+fn is_leaky_header_name(lower: &str) -> bool {
+    matches!(
+        lower,
+        "x-powered-by" | "x-aspnet-version" | "x-aspnetmvc-version"
+    )
+}
+
 fn strip_leaky_tokens(raw: &mut String) {
     let mut filtered = String::with_capacity(raw.len());
     let trailing_crlf = raw.ends_with("\r\n");
@@ -158,10 +191,7 @@ fn strip_leaky_tokens(raw: &mut String) {
         if idx > 0 {
             if let Some((name, _)) = line.split_once(':') {
                 let lower = name.trim().to_ascii_lowercase();
-                if matches!(
-                    lower.as_str(),
-                    "x-powered-by" | "x-aspnet-version" | "x-aspnetmvc-version"
-                ) {
+                if is_leaky_header_name(&lower) {
                     continue;
                 }
             }
@@ -253,5 +283,146 @@ mod tests {
         assert!(!partial.contains("Server: zmaxserver"));
         assert!(!partial.ends_with("\r\n\r\n"));
         assert!(partial.ends_with("\r\n"));
+    }
+
+    /// HTTP/1.1 metin bloğuna politikanın eklediği (küçük harfli ad, değer) çiftleri.
+    fn h1_added(policy: &SecurityHeadersPolicy, is_https: bool) -> Vec<(String, String)> {
+        let mut raw = "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n".to_string();
+        policy.append_headers(&mut raw, is_https);
+        raw.split("\r\n")
+            .skip(1)
+            .filter_map(|line| line.split_once(": "))
+            .filter(|(name, _)| !name.eq_ignore_ascii_case("content-type"))
+            .map(|(name, value)| (name.to_ascii_lowercase(), value.to_string()))
+            .collect()
+    }
+
+    /// HTTP/2 başlık listesine politikanın eklediği çiftler.
+    fn h2_added(policy: &SecurityHeadersPolicy, is_https: bool) -> Vec<(String, String)> {
+        let mut pairs = vec![("content-type".to_string(), "text/html".to_string())];
+        policy.append_header_pairs(&mut pairs, is_https);
+        pairs
+            .into_iter()
+            .filter(|(name, _)| name != "content-type")
+            .collect()
+    }
+
+    #[test]
+    fn test_pairs_match_http1_for_every_policy_shape() {
+        let rich = SecurityHeadersPolicy {
+            hsts_max_age: 63_072_000,
+            hsts_include_subdomains: true,
+            content_security_policy: Some("default-src 'self'".to_string()),
+            permissions_policy: Some("geolocation=()".to_string()),
+            ..Default::default()
+        };
+        let bare = SecurityHeadersPolicy {
+            hsts_enabled: false,
+            x_frame_options: None,
+            x_content_type_options: false,
+            referrer_policy: None,
+            hide_server_tokens: false,
+            ..Default::default()
+        };
+        for policy in [&SecurityHeadersPolicy::default(), &rich, &bare] {
+            for is_https in [false, true] {
+                assert_eq!(
+                    h1_added(policy, is_https),
+                    h2_added(policy, is_https),
+                    "{policy:?} https={is_https}"
+                );
+            }
+        }
+        // Boş kümelerin eşitliğiyle yanılmamak için: zengin ilke HTTPS'te 7 başlık ekler.
+        assert_eq!(h2_added(&rich, true).len(), 7);
+        assert!(h2_added(&bare, true).is_empty());
+    }
+
+    #[test]
+    fn test_pairs_add_hsts_only_over_https_with_exact_value() {
+        let hsts = |policy: &SecurityHeadersPolicy, is_https: bool| {
+            h2_added(policy, is_https)
+                .into_iter()
+                .find(|(name, _)| name == "strict-transport-security")
+                .map(|(_, value)| value)
+        };
+        let plain = SecurityHeadersPolicy::default();
+        let subs = SecurityHeadersPolicy {
+            hsts_include_subdomains: true,
+            ..Default::default()
+        };
+        let off = SecurityHeadersPolicy {
+            hsts_enabled: false,
+            ..Default::default()
+        };
+        assert_eq!(hsts(&plain, false), None);
+        assert_eq!(hsts(&plain, true).as_deref(), Some("max-age=31536000"));
+        assert_eq!(
+            hsts(&subs, true).as_deref(),
+            Some("max-age=31536000; includeSubDomains")
+        );
+        assert_eq!(hsts(&off, true), None);
+    }
+
+    #[test]
+    fn test_pairs_keep_existing_headers_and_strip_leaky_tokens() {
+        let mut headers = vec![
+            ("Server".to_string(), "custom-app".to_string()),
+            ("X-Frame-Options".to_string(), "DENY".to_string()),
+            (
+                "Strict-Transport-Security".to_string(),
+                "max-age=60".to_string(),
+            ),
+            ("X-Powered-By".to_string(), "PHP/8.3".to_string()),
+            ("x-aspnet-version".to_string(), "4.0".to_string()),
+        ];
+        SecurityHeadersPolicy::default().append_header_pairs(&mut headers, true);
+        let count = |name: &str| {
+            headers
+                .iter()
+                .filter(|(n, _)| n.eq_ignore_ascii_case(name))
+                .count()
+        };
+        assert_eq!(count("server"), 1);
+        assert_eq!(count("x-frame-options"), 1);
+        assert_eq!(count("strict-transport-security"), 1);
+        assert!(headers.contains(&("X-Frame-Options".to_string(), "DENY".to_string())));
+        assert!(headers.contains(&(
+            "Strict-Transport-Security".to_string(),
+            "max-age=60".to_string()
+        )));
+        assert!(headers.contains(&("Server".to_string(), "custom-app".to_string())));
+        assert_eq!(count("x-powered-by"), 0);
+        assert_eq!(count("x-aspnet-version"), 0);
+        assert_eq!(count("x-content-type-options"), 1);
+    }
+
+    #[test]
+    fn test_pairs_leave_server_tokens_alone_when_not_hidden() {
+        let policy = SecurityHeadersPolicy {
+            hide_server_tokens: false,
+            ..Default::default()
+        };
+        let mut headers = vec![("x-powered-by".to_string(), "PHP/8.3".to_string())];
+        policy.append_header_pairs(&mut headers, false);
+        assert!(headers.iter().any(|(name, _)| name == "x-powered-by"));
+        assert!(!headers.iter().any(|(name, _)| name == "server"));
+    }
+
+    #[test]
+    fn test_pairs_skip_values_http2_would_reject() {
+        let policy = SecurityHeadersPolicy {
+            content_security_policy: Some("default-src 'self';\nimg-src *".to_string()),
+            permissions_policy: Some("geolocation=(self)".to_string()),
+            ..Default::default()
+        };
+        let added = h2_added(&policy, true);
+        assert!(!added
+            .iter()
+            .any(|(name, _)| name == "content-security-policy"));
+        assert!(added
+            .iter()
+            .any(|(name, value)| name == "permissions-policy" && value == "geolocation=(self)"));
+        assert!(added.iter().any(|(name, _)| name == "x-frame-options"));
     }
 }

@@ -22,6 +22,7 @@ members = [
     "crates/zmax-config",
     "crates/zmax-redis",
     "crates/zmax-obfuscate",
+    "crates/zmax-isolation",
     
 ]
 
@@ -36,80 +37,89 @@ autotests = false
 name = "zmax"
 path = "src/main.rs"
 
+[[bin]]
+name = "zmax-isolatord"
+path = "src/bin/zmax-isolatord.rs"
+
+[[bin]]
+name = "zmax-panelctl"
+path = "src/bin/zmax-panelctl.rs"
+
 [[test]]
 name = "cache_integration_tests"
-path = "docs/tests/cache_integration_tests.rs"
+path = "docs/eski/tests/cache_integration_tests.rs"
 
 [[test]]
 name = "cache_purge_auth_tests"
-path = "docs/tests/cache_purge_auth_tests.rs"
+path = "docs/eski/tests/cache_purge_auth_tests.rs"
 
 [[test]]
 name = "cache_purge_tests"
-path = "docs/tests/cache_purge_tests.rs"
+path = "docs/eski/tests/cache_purge_tests.rs"
 
 [[test]]
 name = "ek_dinleyici_tests"
-path = "docs/tests/ek_dinleyici_tests.rs"
+path = "docs/eski/tests/ek_dinleyici_tests.rs"
 
 [[test]]
 name = "kart10_proxy_tests"
-path = "docs/tests/kart10_proxy_tests.rs"
+path = "docs/eski/tests/kart10_proxy_tests.rs"
 
 [[test]]
 name = "kart10_smuggling_matrix_tests"
-path = "docs/tests/kart10_smuggling_matrix_tests.rs"
+path = "docs/eski/tests/kart10_smuggling_matrix_tests.rs"
 
 [[test]]
 name = "kart11_waf_tests"
-path = "docs/tests/kart11_waf_tests.rs"
+path = "docs/eski/tests/kart11_waf_tests.rs"
 
 [[test]]
 name = "kart12_filesmatch_tests"
-path = "docs/tests/kart12_filesmatch_tests.rs"
+path = "docs/eski/tests/kart12_filesmatch_tests.rs"
 
 [[test]]
 name = "kart12_reload_stress_tests"
-path = "docs/tests/kart12_reload_stress_tests.rs"
+path = "docs/eski/tests/kart12_reload_stress_tests.rs"
 
 [[test]]
 name = "kart3b_api_tests"
-path = "docs/tests/kart3b_api_tests.rs"
+path = "docs/eski/tests/kart3b_api_tests.rs"
 
 [[test]]
 name = "kart6_acme_tls_tests"
-path = "docs/tests/kart6_acme_tls_tests.rs"
+path = "docs/eski/tests/kart6_acme_tls_tests.rs"
 
 [[test]]
 name = "kart8_sendfile_privs_tests"
-path = "docs/tests/kart8_sendfile_privs_tests.rs"
+path = "docs/eski/tests/kart8_sendfile_privs_tests.rs"
 
 [[test]]
 name = "kart8_start_tests"
-path = "docs/tests/kart8_start_tests.rs"
+path = "docs/eski/tests/kart8_start_tests.rs"
 
 [[test]]
 name = "kart9_auth_hardening_tests"
-path = "docs/tests/kart9_auth_hardening_tests.rs"
+path = "docs/eski/tests/kart9_auth_hardening_tests.rs"
 
 [[test]]
 name = "kart9_basic_auth_tests"
-path = "docs/tests/kart9_basic_auth_tests.rs"
+path = "docs/eski/tests/kart9_basic_auth_tests.rs"
 
 [[test]]
 name = "ols_b5_htaccess_tests"
-path = "docs/tests/ols_b5_htaccess_tests.rs"
+path = "docs/eski/tests/ols_b5_htaccess_tests.rs"
 
 [[test]]
 name = "public_version_tests"
-path = "docs/tests/public_version_tests.rs"
+path = "docs/eski/tests/public_version_tests.rs"
 
 [[test]]
 name = "v1_1b_acl_tests"
-path = "docs/tests/v1_1b_acl_tests.rs"
+path = "docs/eski/tests/v1_1b_acl_tests.rs"
 
 [dependencies]
 zmax-core = { path = "crates/zmax-core" }
+zmax-isolation = { path = "crates/zmax-isolation" }
 zmax-runtime = { path = "crates/zmax-runtime" }
 zmax-static = { path = "crates/zmax-static" }
 zmax-fastcgi = { path = "crates/zmax-fastcgi" }
@@ -153,14 +163,14 @@ tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring
 
 [[test]]
 name = "kart12_statik_tests"
-path = "docs/tests/kart12_statik_tests.rs"
+path = "docs/eski/tests/kart12_statik_tests.rs"
 
 [[test]]
 name = "ols_protocol_resilience_tests"
-path = "docs/tests/ols_protocol_resilience_tests.rs"
+path = "docs/eski/tests/ols_protocol_resilience_tests.rs"
 
 [workspace.package]
-version = "1.0.10"
+version = "1.0.13"
 edition = "2021"
 authors = ["ZePanel Team <info@zepanel.com>"]
 license = "Apache-2.0"

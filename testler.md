@@ -2,7 +2,7 @@
 
 **Sürüm:** v1.0.10  
 **Son Güncelleme Tarihi:** 23 Kasım 2026  
-**Hedef Ortam:** AlmaLinux 8.10 x86_64 (`4.18.0-553.187.1.el8_10.x86_64`) / Canlı Sunucu `13.143.223.6`  
+**Hedef Ortam:** AlmaLinux 8.10 x86_64 (`4.18.0-553.187.1.el8_10.x86_64`) / Canlı Sunucu `<sunucu>`  
 **Test Durumu:** ✅ TÜM TESTLER BAŞARIYLA GEÇTİ (%100 DOĞRULANDI)
 
 ---
@@ -35,7 +35,7 @@ Aşağıdaki çekirdek modüller sıfır hata ve sıfır bellek sızıntısıyla
 
 ---
 
-## 3. Canlı Sunucu Doğrulama Testleri (`13.143.223.6`)
+## 3. Canlı Sunucu Doğrulama Testleri (`<sunucu>`)
 
 Canlı AlmaLinux sunucusunda yürütülen somut doğrulamalar:
 
@@ -73,7 +73,7 @@ X-Frame-Options: SAMEORIGIN
 Content-Security-Policy: frame-ancestors 'self'
 Server: zmaxserver
 ```
-- **Erişim URL:** `https://panel.ommicode.com:19485/?token=zmax_sec_adm_9f8b2a3c7e1d4085`
+- **Erişim URL:** `https://<sunucu>:19485/`
 - **Sonuç:** `HTTP/1.1 200 OK` — Başarılı (Doğru token ile tam erişim, yetkisiz isteklerde 403 Forbidden).
 
 ---

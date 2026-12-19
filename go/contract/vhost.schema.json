@@ -61,6 +61,9 @@
         "custom_headers": {
           "type": "object",
           "additionalProperties": { "type": "string" }
+        },
+        "isolation": {
+          "$ref": "#/$defs/vhostIsolation"
         }
       },
       "additionalProperties": true
@@ -101,6 +104,9 @@
         },
         "headers": {
           "type": "object"
+        },
+        "isolation": {
+          "$ref": "#/$defs/vhostIsolation"
         }
       },
       "additionalProperties": true
@@ -114,13 +120,233 @@
           "required": ["name", "document_root"],
           "properties": {
             "name": { "type": "string" },
-            "document_root": { "type": "string" }
+            "document_root": { "type": "string" },
+            "isolation": { "$ref": "#/$defs/vhostIsolation" }
           },
           "additionalProperties": true
         }
       },
       "additionalProperties": true
     }
-  ]
+  ],
+  "$defs": {
+    "vhostDbIsolation": {
+      "type": "object",
+      "description": "vHost veritabanı izolasyonu ve DB Governor ayarları",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["off", "shared_governed", "isolated_podman"],
+          "default": "off"
+        },
+        "max_connections": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 25
+        },
+        "max_query_time_sec": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 15
+        },
+        "window_1s_cpu_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 800
+        },
+        "window_1m_cpu_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 15000
+        }
+      },
+      "additionalProperties": true
+    },
+    "vhostEgress": {
+      "type": "object",
+      "description": "vHost giden ağ (egress) ve SMTP spam kalkanı ayarları",
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["off", "monitor", "restricted"],
+          "default": "off"
+        },
+        "block_smtp_ports": {
+          "type": "boolean",
+          "default": true
+        },
+        "allow_outbound_ports": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535
+          },
+          "default": [80, 443]
+        }
+      },
+      "additionalProperties": true
+    },
+    "vhostApp": {
+      "type": "object",
+      "description": "vHost izole Node.js/Python/Ruby uygulama ayarları",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "runtime": {
+          "type": "string",
+          "pattern": "^(|[a-zA-Z0-9_.-]+)$",
+          "not": { "pattern": "\\.\\." },
+          "default": ""
+        },
+        "entry": {
+          "type": "string",
+          "not": { "pattern": "\\.\\." },
+          "default": ""
+        },
+        "port": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535,
+          "default": 0
+        },
+        "socket": {
+          "type": "string",
+          "not": { "pattern": "\\.\\." },
+          "default": ""
+        }
+      },
+      "additionalProperties": true
+    },
+    "vhostIsolation": {
+      "type": "object",
+      "description": "vHost çok kiracılı LVE, CageFS, EP 508, DB, Egress ve App izolasyon yapılandırması",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false
+        },
+        "profile": {
+          "type": "string",
+          "enum": ["starter", "standard", "business", "vip", "custom"],
+          "default": "standard"
+        },
+        "tenant_user": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^(|[a-zA-Z0-9_][a-zA-Z0-9_.-]*)$",
+          "not": {
+            "anyOf": [
+              { "pattern": "\\.\\." },
+              { "enum": ["root", "daemon", "bin", "sys", "sync", "shutdown", "halt", "nobody"] }
+            ]
+          },
+          "default": ""
+        },
+        "subscription_id": {
+          "type": "string",
+          "default": ""
+        },
+        "cpu_quota_percent": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 100
+        },
+        "mem_high_mb": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 768
+        },
+        "mem_max_mb": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1024
+        },
+        "mem_swap_max_mb": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "io_read_bps": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 52428800
+        },
+        "io_write_bps": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 26214400
+        },
+        "iops_max": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 2000
+        },
+        "nproc_max": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 64
+        },
+        "entry_processes": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 20
+        },
+        "ep_queue_timeout_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1500
+        },
+        "ep_status_code": {
+          "type": "integer",
+          "enum": [503, 508, 429],
+          "default": 508
+        },
+        "cage_mode": {
+          "type": "string",
+          "enum": ["off", "systemd", "systemd_landlock", "nsjail"],
+          "default": "off"
+        },
+        "cli_allowlist": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_./-]+$",
+            "not": { "pattern": "\\.\\." }
+          },
+          "default": []
+        },
+        "snuffleupagus_mode": {
+          "type": "string",
+          "enum": ["off", "simulation", "enforce"],
+          "default": "off"
+        },
+        "snuffleupagus_profile": {
+          "type": "string",
+          "pattern": "^(|[a-zA-Z0-9_.-]+)$",
+          "not": { "pattern": "\\.\\." },
+          "default": "wordpress"
+        },
+        "redis_isolated_socket": {
+          "type": "string",
+          "not": { "pattern": "\\.\\." },
+          "default": ""
+        },
+        "db": {
+          "$ref": "#/$defs/vhostDbIsolation"
+        },
+        "egress": {
+          "$ref": "#/$defs/vhostEgress"
+        },
+        "app": {
+          "$ref": "#/$defs/vhostApp"
+        }
+      },
+      "additionalProperties": true
+    }
+  }
 }
 

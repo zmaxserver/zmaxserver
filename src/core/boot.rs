@@ -253,6 +253,10 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     let config = ZMaxConfig::load_or_default(&conf_path)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+    // Boş CORS, güvensiz wildcard ve kapalı strict SNI gibi ayarlar yükleme anında reddedilir.
+    config
+        .validate()
+        .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
     let vhosts_dir = resolve_path(&base_dir, &config.vhosts_dir.path);
     let vhosts = load_vhosts_dir(&vhosts_dir, &base_dir)
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
@@ -380,6 +384,9 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
     ));
     let admin_sni = Arc::new(zmax_tls::SniResolver::new());
     let api_sni = Arc::new(zmax_tls::SniResolver::new());
+    // Kontrol düzlemi de fail-closed: SNI eşleşmeyen TLS el sıkışmaları varsayılan sertifikaya düşmesin.
+    admin_sni.set_strict_sni(true);
+    api_sni.set_strict_sni(true);
     let htaccess_res = Arc::new(zmax_rewrite::HtAccessResolver::new());
     let shutdown_coord = Arc::new(zmax_runtime::ShutdownCoordinator::new());
 
@@ -423,6 +430,7 @@ pub async fn run() -> Result<(), Box<dyn std::error::Error>> {
             total_requests: std::sync::atomic::AtomicU64::new(0),
             cache_hits: std::sync::atomic::AtomicU64::new(0),
             cache_misses: std::sync::atomic::AtomicU64::new(0),
+            ep_508_faults: std::sync::atomic::AtomicU64::new(0),
         },
     });
 

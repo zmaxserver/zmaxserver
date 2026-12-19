@@ -1,9 +1,25 @@
 //! Token doğrulama ve etkin auth token hesabı.
 
 use super::*;
+use dashmap::DashMap;
 use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
+use std::sync::OnceLock;
+use std::time::{Duration, Instant};
 use zmax_config::{is_loopback_bind, ZMaxConfig};
+
+pub const SSE_TICKET_TTL_SECS: u64 = 30;
+const MAX_SSE_TICKETS: usize = 4096;
+
+tokio::task_local! {
+    /// Kiracı kapsamlı token/ticket kullanıldığında etkin kiracı adı.
+    pub static AKTIF_TENANT_SCOPE: Option<String>;
+}
+
+/// Geçerli istek bağlamında etkin kiracı kapsamını döndürür (`None` = tam yetkili).
+pub fn current_tenant_scope() -> Option<String> {
+    AKTIF_TENANT_SCOPE.try_with(|s| s.clone()).ok().flatten()
+}
 
 pub(crate) fn constant_time_eq(a: &str, b: &str) -> bool {
     if a.len() != b.len() {
@@ -16,33 +32,248 @@ pub(crate) fn constant_time_eq(a: &str, b: &str) -> bool {
     diff == 0
 }
 
-/// Istek rolu: `Admin` = yonetim tokeni, `Read` = yalniz okuma tokeni.
+/// Istek rolu: `Admin` = yonetim tokeni, `Read` = yalniz okuma tokeni, `TenantScoped` = kiraciya ozel kisitli token.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AuthRole {
     Admin,
     Read,
+    TenantScoped,
 }
 
-/// Token dogrulama sonucu rol; `None` = 401 (token yok/yanlis). 403 cagiran tarafta verilir.
-pub fn authorize_role(
+fn is_valid_tenant_scope_name(raw: &str) -> bool {
+    let s = raw.trim();
+    if s.is_empty() || s.len() > 64 || s.contains("..") {
+        return false;
+    }
+    s.bytes()
+        .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+}
+
+/// İstek başlığı (`X-ZMax-Tenant`) veya sorgu parametresinden (`?scope=tenant:<user>`) kiracı adını çıkarır.
+pub fn extract_tenant_scope(req: &ParsedHttpRequest) -> Option<String> {
+    for (name, val) in &req.headers {
+        if name.eq_ignore_ascii_case("x-zmax-tenant") {
+            let trimmed = val.trim();
+            if is_valid_tenant_scope_name(trimmed) {
+                return Some(trimmed.to_ascii_lowercase());
+            }
+        }
+    }
+    if let Some(scope) = super::guard::parse_query_param(&req.query, "scope") {
+        let trimmed = scope.trim();
+        if let Some(user) = trimmed.strip_prefix("tenant:") {
+            if is_valid_tenant_scope_name(user) {
+                return Some(user.to_ascii_lowercase());
+            }
+        }
+    }
+    None
+}
+
+#[derive(Debug, Clone)]
+struct TenantTokenEntry {
+    tenant_user: String,
+    expires_at: Instant,
+}
+
+/// Kiracı kapsamlı kısa ömürlü belirteç deposu (`AuthRole::TenantScoped`).
+#[derive(Debug, Default)]
+pub struct TenantScopedTokenStore {
+    tokens: DashMap<String, TenantTokenEntry>,
+}
+
+impl TenantScopedTokenStore {
+    pub fn new() -> Self {
+        Self {
+            tokens: DashMap::new(),
+        }
+    }
+
+    pub fn issue(&self, tenant_user: &str, ttl: Duration) -> Option<String> {
+        let user = tenant_user.trim().to_ascii_lowercase();
+        if !is_valid_tenant_scope_name(&user) {
+            return None;
+        }
+        let now = Instant::now();
+        if self.tokens.len() >= MAX_SSE_TICKETS {
+            self.tokens.retain(|_, v| v.expires_at > now);
+            if self.tokens.len() >= MAX_SSE_TICKETS {
+                return None;
+            }
+        }
+        let raw = generate_secure_token();
+        let token = format!("zmax_tenant_{}", raw.trim_start_matches("zmax_"));
+        self.tokens.insert(
+            token.clone(),
+            TenantTokenEntry {
+                tenant_user: user,
+                expires_at: now + ttl,
+            },
+        );
+        Some(token)
+    }
+
+    pub fn verify(&self, token: &str) -> Option<String> {
+        let key = token.trim();
+        if key.is_empty() {
+            return None;
+        }
+        let entry = self.tokens.get(key)?;
+        if entry.expires_at > Instant::now() {
+            Some(entry.tenant_user.clone())
+        } else {
+            drop(entry);
+            self.tokens.remove(key);
+            None
+        }
+    }
+
+    pub fn revoke(&self, token: &str) {
+        self.tokens.remove(token.trim());
+    }
+}
+
+pub fn global_tenant_token_store() -> &'static TenantScopedTokenStore {
+    static STORE: OnceLock<TenantScopedTokenStore> = OnceLock::new();
+    STORE.get_or_init(TenantScopedTokenStore::new)
+}
+
+#[derive(Debug, Clone)]
+pub struct SseTicketEntry {
+    pub role: AuthRole,
+    pub tenant_scope: Option<String>,
+    pub expires_at: Instant,
+}
+
+/// 30 saniyelik tek kullanımlık bellek içi SSE bilet deposu.
+/// Kalıcı API token'ının URL `?token=` ile sızdırılmasını önler.
+#[derive(Debug, Default)]
+pub struct SseTicketStore {
+    tickets: DashMap<String, SseTicketEntry>,
+}
+
+impl SseTicketStore {
+    pub fn new() -> Self {
+        Self {
+            tickets: DashMap::new(),
+        }
+    }
+
+    pub fn issue(&self, role: AuthRole, tenant_scope: Option<String>) -> Option<(String, u64)> {
+        self.issue_with_ttl(
+            role,
+            tenant_scope,
+            Duration::from_secs(SSE_TICKET_TTL_SECS),
+        )
+    }
+
+    pub fn issue_with_ttl(
+        &self,
+        role: AuthRole,
+        tenant_scope: Option<String>,
+        ttl: Duration,
+    ) -> Option<(String, u64)> {
+        let now = Instant::now();
+        if self.tickets.len() >= MAX_SSE_TICKETS {
+            self.tickets.retain(|_, v| v.expires_at > now);
+            if self.tickets.len() >= MAX_SSE_TICKETS {
+                return None;
+            }
+        }
+        let raw = generate_secure_token();
+        let ticket = format!("ztkt_{}", raw.trim_start_matches("zmax_"));
+        self.tickets.insert(
+            ticket.clone(),
+            SseTicketEntry {
+                role,
+                tenant_scope,
+                expires_at: now + ttl,
+            },
+        );
+        Some((ticket, ttl.as_secs().max(1)))
+    }
+
+    /// Bileti atomik olarak tüketir (tek kullanımlık). Süresi dolmuşsa `None` döner.
+    pub fn consume(&self, ticket: &str) -> Option<SseTicketEntry> {
+        let key = ticket.trim();
+        if key.is_empty() {
+            return None;
+        }
+        let (_, entry) = self.tickets.remove(key)?;
+        if entry.expires_at > Instant::now() {
+            Some(entry)
+        } else {
+            None
+        }
+    }
+
+    pub fn len(&self) -> usize {
+        self.tickets.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.tickets.is_empty()
+    }
+}
+
+pub fn global_sse_ticket_store() -> &'static SseTicketStore {
+    static STORE: OnceLock<SseTicketStore> = OnceLock::new();
+    STORE.get_or_init(SseTicketStore::new)
+}
+
+pub fn extract_sse_ticket(req: &ParsedHttpRequest) -> Option<String> {
+    for (name, val) in &req.headers {
+        if name.eq_ignore_ascii_case("x-zmax-sse-ticket") {
+            let trimmed = val.trim();
+            if !trimmed.is_empty() {
+                return Some(trimmed.to_string());
+            }
+        }
+    }
+    super::guard::parse_query_param(&req.query, "ticket")
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+}
+
+pub fn is_sse_stream_path(path: &str) -> bool {
+    let p = path.split('?').next().unwrap_or(path).trim_end_matches('/');
+    matches!(
+        p,
+        "/api/v1/logs/stream"
+            | "/api/v1/isolation/events"
+            | "/api/v1/events"
+            | "/api/v1/security/ebpf/events"
+    )
+}
+
+pub fn is_sse_ticket_issue_request(method: &str, path: &str) -> bool {
+    let p = path.split('?').next().unwrap_or(path).trim_end_matches('/');
+    method.eq_ignore_ascii_case("POST") && p == "/api/v1/auth/sse-ticket"
+}
+
+/// Token doğrulama sonucu rol ve varsa kiracı kapsamı; `None` = 401.
+pub fn authorize_role_with_scope(
     req: &ParsedHttpRequest,
     expected_token: &str,
     read_token: &str,
     require_token: bool,
     local: bool,
-) -> Option<AuthRole> {
-    if expected_token.is_empty() {
-        // Token yok: yalniz loopback kaynakli istek gecer; require_token aciksa hic gecmez.
-        return if local && !require_token { Some(AuthRole::Admin) } else { None };
-    }
-    let mut role = None;
+) -> Option<(AuthRole, Option<String>)> {
+    let mut resolved: Option<(AuthRole, Option<String>)> = None;
     let mut check = |cand: &str| {
-        if constant_time_eq(cand, expected_token) {
-            role = Some(AuthRole::Admin);
-        } else if !read_token.is_empty() && constant_time_eq(cand, read_token) && role.is_none() {
-            role = Some(AuthRole::Read);
+        if !expected_token.is_empty() && constant_time_eq(cand, expected_token) {
+            resolved = Some((AuthRole::Admin, None));
+        } else if !read_token.is_empty() && constant_time_eq(cand, read_token) {
+            if resolved.is_none() {
+                resolved = Some((AuthRole::Read, None));
+            }
+        } else if resolved.is_none() {
+            if let Some(tenant_user) = global_tenant_token_store().verify(cand) {
+                resolved = Some((AuthRole::TenantScoped, Some(tenant_user)));
+            }
         }
     };
+
     for (name, val) in &req.headers {
         if name.eq_ignore_ascii_case("authorization") {
             if let Some(bearer) = val
@@ -55,7 +286,33 @@ pub fn authorize_role(
             check(val.trim());
         }
     }
-    role
+
+    if resolved.is_some() {
+        return resolved;
+    }
+
+    if expected_token.is_empty() {
+        // Token yok: yalniz loopback kaynakli istek gecer; require_token aciksa hic gecmez.
+        return if local && !require_token {
+            Some((AuthRole::Admin, None))
+        } else {
+            None
+        };
+    }
+
+    None
+}
+
+/// Token dogrulama sonucu rol; `None` = 401 (token yok/yanlis). 403 cagiran tarafta verilir.
+pub fn authorize_role(
+    req: &ParsedHttpRequest,
+    expected_token: &str,
+    read_token: &str,
+    require_token: bool,
+    local: bool,
+) -> Option<AuthRole> {
+    authorize_role_with_scope(req, expected_token, read_token, require_token, local)
+        .map(|(role, _)| role)
 }
 
 /// `[listeners.api]` / `[listeners.admin]` yonetim rolu dogrulamasi; token bossa yalniz loopback gecer.
@@ -73,7 +330,7 @@ pub fn read_role_allowed(method: &str, path: &str) -> bool {
     if !(method.eq_ignore_ascii_case("GET") || method.eq_ignore_ascii_case("HEAD")) {
         return false;
     }
-    let p = path.trim_end_matches('/');
+    let p = path.split('?').next().unwrap_or(path).trim_end_matches('/');
     let p = p.strip_prefix("/api/v1").or_else(|| p.strip_prefix("/api")).unwrap_or(p);
     if matches!(
         p,
@@ -81,6 +338,7 @@ pub fn read_role_allowed(method: &str, path: &str) -> bool {
             | "/metrics"
             | "/health"
             | "/logs"
+            | "/logs/stream"
             | "/vhosts"
             | "/ports"
             | "/config"
@@ -93,12 +351,160 @@ pub fn read_role_allowed(method: &str, path: &str) -> bool {
             | "/extapps"
             | "/livestats"
             | "/version"
+            | "/isolation/status"
+            | "/isolation/tenants"
+            | "/isolation/lvetop"
+            | "/isolation/db/top"
+            | "/isolation/events"
+            | "/config/sandbox"
+            | "/runtime/php"
+            | "/runtime/apps"
+            | "/runtime/ssl"
+            | "/ssl"
+            | "/ssl/status"
+            | "/ssl/certificates"
+            | "/runtime/db"
+            | "/runtime/redis"
+            | "/db/governor/status"
+            | "/db/governor/slow-queries"
+            | "/db/governor/policy"
+            | "/db/podman/containers"
+            | "/cache/wordpress"
+            | "/cache/wordpress/discover"
+            | "/cache/redis/tenants"
+            | "/security/overview"
+            | "/security/clamav/status"
+            | "/security/clamav/quarantine"
+            | "/security/malware/quarantine"
+            | "/security/ebpf/status"
+            | "/security/ebpf/events"
+            | "/security/l4/policy"
+            | "/security/waf"
+            | "/security/waf/policy"
+            | "/security/geoip"
+            | "/security/snuffleupagus"
+            | "/security/egress"
+            | "/security/alerts"
+            | "/alerts"
+            | "/panels/status"
+            | "/panels/redis/status"
+            | "/repair"
     ) {
         return true;
     }
-    if p.starts_with("/vhosts/") || p.starts_with("/listeners/") || p.starts_with("/extapps/") {
+    if p.starts_with("/vhosts/")
+        || p.starts_with("/listeners/")
+        || p.starts_with("/extapps/")
+        || p.starts_with("/isolation/tenants/")
+        || p.starts_with("/runtime/isolation/")
+        || p.starts_with("/runtime/php/")
+        || p.starts_with("/runtime/apps/")
+        || p.starts_with("/runtime/ssl/")
+        || p.starts_with("/ssl/")
+        || p.starts_with("/runtime/db/")
+        || p.starts_with("/security/l4/policy/")
+    {
         return true;
     }
+    false
+}
+
+/// Kiracı kapsamlı rolün (`AuthRole::TenantScoped`) erişebildiği uç noktalar.
+/// Yazma işlemlerinde hedef domain/tenant sahipliği ayrıca route içinde doğrulanır.
+pub fn tenant_scoped_allowed(method: &str, path: &str) -> bool {
+    let p = path.split('?').next().unwrap_or(path).trim_end_matches('/');
+    let p = p.strip_prefix("/api/v1").or_else(|| p.strip_prefix("/api")).unwrap_or(p);
+
+    if method.eq_ignore_ascii_case("GET") || method.eq_ignore_ascii_case("HEAD") {
+        if matches!(
+            p,
+            "/status"
+                | "/health"
+                | "/version"
+                | "/session/verify"
+                | "/logs"
+                | "/logs/stream"
+                | "/isolation/status"
+                | "/isolation/tenants"
+                | "/isolation/lvetop"
+                | "/isolation/db/top"
+                | "/isolation/events"
+                | "/runtime/php"
+                | "/runtime/apps"
+                | "/runtime/ssl"
+                | "/ssl"
+                | "/ssl/status"
+                | "/ssl/certificates"
+                | "/runtime/db"
+                | "/runtime/db/slow-queries"
+                | "/runtime/redis"
+                | "/db/governor/status"
+                | "/db/governor/slow-queries"
+                | "/db/governor/policy"
+                | "/db/podman/containers"
+                | "/cache/redis/tenants"
+                | "/security/clamav/status"
+                | "/security/clamav/quarantine"
+                | "/security/malware/quarantine"
+                | "/security/ebpf/events"
+        ) {
+            return true;
+        }
+        return p.starts_with("/isolation/tenants/")
+            || p.starts_with("/runtime/isolation/")
+            || p.starts_with("/runtime/php/")
+            || p.starts_with("/security/l4/policy/");
+    }
+
+    if method.eq_ignore_ascii_case("POST")
+        || method.eq_ignore_ascii_case("PUT")
+        || method.eq_ignore_ascii_case("DELETE")
+    {
+        if matches!(
+            p,
+            "/runtime/php/ext"
+                | "/runtime/php/extension"
+                | "/runtime/php/extensions"
+                | "/runtime/php/extensions/toggle"
+                | "/runtime/php/ini"
+                | "/runtime/apps"
+                | "/runtime/apps/deploy"
+                | "/runtime/apps/stop"
+                | "/runtime/ssl/issue"
+                | "/runtime/ssl/renew"
+                | "/runtime/ssl/custom"
+                | "/ssl/issue"
+                | "/ssl/renew"
+                | "/ssl/custom"
+                | "/runtime/db/kill"
+                | "/db/governor/kill"
+                | "/runtime/redis"
+                | "/runtime/redis/isolate"
+                | "/security/clamav/scan"
+                | "/security/clamav/quarantine"
+                | "/security/malware/quarantine"
+                | "/security/malware/quarantine/restore"
+                | "/security/malware/quarantine/delete"
+                | "/cache/purge"
+        ) {
+            return true;
+        }
+        if p.starts_with("/runtime/php/")
+            && (p.ends_with("/extensions") || p.ends_with("/ini"))
+        {
+            return true;
+        }
+        return p.starts_with("/runtime/apps/")
+            || p.starts_with("/runtime/ssl/")
+            || p.starts_with("/ssl/")
+            || p.starts_with("/runtime/isolation/")
+            || p.starts_with("/runtime/db/slow-queries/")
+            || p.starts_with("/db/podman/")
+            || p.starts_with("/security/clamav/quarantine/")
+            || p.starts_with("/security/malware/quarantine/")
+            || p.starts_with("/security/l4/policy/");
+    }
+
     false
 }
 
@@ -275,5 +681,159 @@ mod tests {
         assert!(read_role_allowed("GET", "/api/v1/vhosts/test.com"));
         assert!(read_role_allowed("GET", "/api/v1/vhosts/test.com/context"));
         assert!(!read_role_allowed("POST", "/api/v1/vhosts/test.com/context"));
+
+        // A10 İzolasyon salt-okunur yolları
+        assert!(read_role_allowed("GET", "/api/v1/isolation/status"));
+        assert!(read_role_allowed("GET", "/api/v1/isolation/tenants"));
+        assert!(read_role_allowed("GET", "/api/v1/isolation/tenants/site.com"));
+        assert!(read_role_allowed("GET", "/api/v1/isolation/lvetop"));
+        assert!(read_role_allowed("GET", "/api/v1/isolation/db/top"));
+        assert!(read_role_allowed("GET", "/api/v1/isolation/events"));
+        assert!(!read_role_allowed("POST", "/api/v1/isolation/sysctl/audit"));
+        assert!(!read_role_allowed("GET", "/api/v1/isolation/sysctl/audit"));
+    }
+
+    #[test]
+    fn test_tenant_scoped_allowed_and_token_store() {
+        assert!(tenant_scoped_allowed("GET", "/api/v1/isolation/status"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/isolation/tenants"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/isolation/tenants/site.com"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/isolation/lvetop"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/isolation/db/top"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/isolation/events"));
+        assert!(!tenant_scoped_allowed("GET", "/api/v1/config"));
+        assert!(!tenant_scoped_allowed("GET", "/api/v1/security/bans"));
+        assert!(!tenant_scoped_allowed("GET", "/api/v1/security/ebpf/status"));
+        assert!(!tenant_scoped_allowed("GET", "/api/v1/security/l4/policy"));
+        assert!(!tenant_scoped_allowed("GET", "/api/v1/panels/status"));
+        assert!(!tenant_scoped_allowed("GET", "/api/v1/auth/tokens"));
+        assert!(!tenant_scoped_allowed("POST", "/api/v1/isolation/sysctl/audit"));
+        assert!(!tenant_scoped_allowed("POST", "/api/v1/runtime/php/install"));
+        assert!(!tenant_scoped_allowed("POST", "/api/v1/runtime/db/podman"));
+        assert!(!tenant_scoped_allowed("POST", "/api/v1/repair"));
+
+        // A11/A12 kiracı kapsamlı izinli yollar
+        assert!(tenant_scoped_allowed("GET", "/api/v1/runtime/php"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/runtime/apps"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/ssl/status"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/security/clamav/status"));
+        assert!(tenant_scoped_allowed("POST", "/api/v1/runtime/php/ext"));
+        assert!(tenant_scoped_allowed("POST", "/api/v1/ssl/renew"));
+
+        let tok = global_tenant_token_store()
+            .issue("web101", Duration::from_secs(60))
+            .expect("Kiracı token üretilmeli");
+        assert!(tok.starts_with("zmax_tenant_"));
+
+        let req = ParsedHttpRequest {
+            method: "GET".to_string(),
+            path: "/api/v1/isolation/tenants".to_string(),
+            query: String::new(),
+            version: 1,
+            host: "127.0.0.1".to_string(),
+            headers: vec![("Authorization".to_string(), format!("Bearer {}", tok))],
+            body: Vec::new(),
+            keep_alive: false,
+        };
+        assert_eq!(
+            authorize_role_with_scope(&req, "admin-tok", "read-tok", true, false),
+            Some((AuthRole::TenantScoped, Some("web101".to_string())))
+        );
+        global_tenant_token_store().revoke(&tok);
+        assert_eq!(
+            authorize_role_with_scope(&req, "admin-tok", "read-tok", true, false),
+            None
+        );
+
+        // A11 & A12 kiracı kapsamlı izin matrisi
+        assert!(tenant_scoped_allowed("GET", "/api/v1/runtime/php"));
+        assert!(tenant_scoped_allowed("POST", "/api/v1/runtime/php/extensions/toggle"));
+        assert!(tenant_scoped_allowed("PUT", "/api/v1/runtime/php/ini"));
+        assert!(!tenant_scoped_allowed("POST", "/api/v1/runtime/php/install"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/runtime/apps"));
+        assert!(tenant_scoped_allowed("POST", "/api/v1/runtime/apps/deploy"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/runtime/ssl"));
+        assert!(tenant_scoped_allowed("POST", "/api/v1/ssl/issue"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/runtime/db"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/runtime/redis"));
+        assert!(tenant_scoped_allowed("POST", "/api/v1/runtime/redis"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/security/clamav/status"));
+        assert!(tenant_scoped_allowed("POST", "/api/v1/security/clamav/scan"));
+        assert!(!tenant_scoped_allowed("POST", "/api/v1/security/clamav/update"));
+        assert!(!tenant_scoped_allowed("POST", "/api/v1/security/clamav/freshclam"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/security/clamav/quarantine"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/security/malware/quarantine"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/db/governor/status"));
+        assert!(tenant_scoped_allowed("POST", "/api/v1/db/governor/kill"));
+        assert!(tenant_scoped_allowed("POST", "/api/v1/db/podman/zmax-mariadb-web101/restart"));
+        assert!(tenant_scoped_allowed("PUT", "/api/v1/security/l4/policy/site.com"));
+        assert!(tenant_scoped_allowed("GET", "/api/v1/security/ebpf/events"));
+        assert!(!tenant_scoped_allowed("GET", "/api/v1/security/alerts"));
+        assert!(!tenant_scoped_allowed("GET", "/api/v1/panels/status"));
+        assert!(!tenant_scoped_allowed("POST", "/api/v1/repair"));
+        assert!(!tenant_scoped_allowed("GET", "/api/v1/auth/tokens"));
+        assert!(!tenant_scoped_allowed("POST", "/api/v1/config/rollback"));
+        assert!(!tenant_scoped_allowed("GET", "/api/v1/config/sandbox"));
+    }
+
+    #[test]
+    fn test_sse_ticket_store_single_use_and_expiry() {
+        let store = SseTicketStore::new();
+        let (ticket, ttl) = store
+            .issue(AuthRole::Read, None)
+            .expect("SSE bileti üretilmeli");
+        assert!(ticket.starts_with("ztkt_"));
+        assert_eq!(ttl, 30);
+
+        // İlk tüketim başarılı
+        let first = store.consume(&ticket).expect("İlk tüketim geçerli olmalı");
+        assert_eq!(first.role, AuthRole::Read);
+        assert_eq!(first.tenant_scope, None);
+
+        // İkinci tüketim tek kullanımlık olduğu için reddedilmeli
+        assert!(store.consume(&ticket).is_none());
+
+        // Süresi dolmuş bilet reddedilmeli
+        let (expired_tkt, _) = store
+            .issue_with_ttl(
+                AuthRole::TenantScoped,
+                Some("web202".to_string()),
+                Duration::from_nanos(1),
+            )
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(5));
+        assert!(store.consume(&expired_tkt).is_none());
+    }
+
+    #[test]
+    fn test_extract_sse_ticket_and_tenant_scope() {
+        let req_header = ParsedHttpRequest {
+            method: "GET".to_string(),
+            path: "/api/v1/isolation/events".to_string(),
+            query: String::new(),
+            version: 1,
+            host: "127.0.0.1".to_string(),
+            headers: vec![
+                ("X-ZMax-SSE-Ticket".to_string(), "ztkt_abc".to_string()),
+                ("X-ZMax-Tenant".to_string(), "Web101".to_string()),
+            ],
+            body: Vec::new(),
+            keep_alive: false,
+        };
+        assert_eq!(extract_sse_ticket(&req_header).as_deref(), Some("ztkt_abc"));
+        assert_eq!(extract_tenant_scope(&req_header).as_deref(), Some("web101"));
+
+        let req_query = ParsedHttpRequest {
+            method: "GET".to_string(),
+            path: "/api/v1/logs/stream".to_string(),
+            query: "ticket=ztkt_xyz&scope=tenant%3Aweb303".to_string(),
+            version: 1,
+            host: "127.0.0.1".to_string(),
+            headers: Vec::new(),
+            body: Vec::new(),
+            keep_alive: false,
+        };
+        assert_eq!(extract_sse_ticket(&req_query).as_deref(), Some("ztkt_xyz"));
+        assert_eq!(extract_tenant_scope(&req_query).as_deref(), Some("web303"));
     }
 }

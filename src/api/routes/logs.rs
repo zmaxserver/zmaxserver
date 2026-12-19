@@ -61,18 +61,10 @@ where
     let cors_header = if cors_origin.trim().is_empty() {
         String::new()
     } else {
-        format!("Access-Control-Allow-Origin: {}\n", cors_origin.trim())
+        format!("Access-Control-Allow-Origin: {}\r\n", cors_origin.trim())
     };
     let head = format!(
-        "HTTP/1.1 200 OK
-Content-Type: text/event-stream; charset=utf-8
-Cache-Control: no-cache
-Connection: close
-X-Accel-Buffering: no
-{}
-: connected
-
-",
+        "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream; charset=utf-8\r\nCache-Control: no-cache\r\nConnection: close\r\nX-Accel-Buffering: no\r\n{}\r\n: connected\n\n",
         cors_header
     );
     socket.write_all(head.as_bytes()).await?;

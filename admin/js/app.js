@@ -40,7 +40,13 @@
         livestats: '/livestats',
         modules: '/modules',
         logs: '/logs',
-        settings: '/settings'
+        settings: '/settings',
+        isolation: '/isolation',
+        php_apps: '/php-apps',
+        ssl_acme: '/ssl-acme',
+        db_governor: '/db-governor',
+        security_center: '/security-center',
+        panels_cluster: '/panels-cluster'
     };
 
     const PATH_TO_TAB = {
@@ -55,7 +61,13 @@
         '/livestats': 'livestats',
         '/modules': 'modules',
         '/logs': 'logs',
-        '/settings': 'settings'
+        '/settings': 'settings',
+        '/isolation': 'isolation',
+        '/php-apps': 'php_apps',
+        '/ssl-acme': 'ssl_acme',
+        '/db-governor': 'db_governor',
+        '/security-center': 'security_center',
+        '/panels-cluster': 'panels_cluster'
     };
 
     const app = createApp({
@@ -80,6 +92,8 @@
             };
 
             const currentTab = ref(getInitialTab());
+            const isEmbed = ref(window.ZMaxApiClient && window.ZMaxApiClient.isEmbedMode ? window.ZMaxApiClient.isEmbedMode() : false);
+            const tenantScope = ref(window.ZMaxApiClient && window.ZMaxApiClient.getTenantScope ? window.ZMaxApiClient.getTenantScope() : '');
             const reloadPending = ref(false);
             const reloadInProgress = ref(false);
             const theme = ref(localStorage.getItem('zmax_theme') || 'dark');
@@ -148,9 +162,13 @@
                 mobileMenuOpen.value = false;
                 try {
                     if (typeof window !== 'undefined' && window.history) {
-                        const targetPath = TAB_TO_PATH[tab] || '/' + tab.replace('_', '-');
-                        if (window.location.pathname !== targetPath) {
-                            window.history.pushState({ tab }, '', targetPath);
+                        const basePath = TAB_TO_PATH[tab] || '/' + tab.replace('_', '-');
+                        const qs = new URLSearchParams();
+                        if (isEmbed.value) qs.set('embed', '1');
+                        if (tenantScope.value) qs.set('scope', `tenant:${tenantScope.value}`);
+                        const targetUrl = qs.toString() ? `${basePath}?${qs.toString()}` : basePath;
+                        if (window.location.pathname + window.location.search !== targetUrl) {
+                            window.history.pushState({ tab }, '', targetUrl);
                         }
                     }
                 } catch (_) {}
@@ -248,7 +266,7 @@
                 cache_misses: 0,
                 workers: 0,
                 ram_mb: 0,
-                version: '1.0.09',
+                version: '1.0.11',
                 cpu_usage: 0,
                 current_rps: 0,
                 ports: {
@@ -319,9 +337,18 @@
             });
 
             const filteredVhosts = computed(() => {
-                if (!globalSearch.value.trim()) return vhosts.value;
+                let list = vhosts.value;
+                if (tenantScope.value) {
+                    const sc = tenantScope.value.toLowerCase();
+                    list = list.filter((v) => {
+                        const tUser = String(v.tenant_user || '').toLowerCase();
+                        const dom = String(v.domain || '').toLowerCase();
+                        return !tUser || tUser === sc || dom.includes(sc);
+                    });
+                }
+                if (!globalSearch.value.trim()) return list;
                 const q = globalSearch.value.toLowerCase();
-                return vhosts.value.filter(
+                return list.filter(
                     (v) =>
                         String(v.domain || '').toLowerCase().includes(q) ||
                         String(v.doc_root || '').toLowerCase().includes(q) ||
@@ -611,6 +638,8 @@
 
             return {
                 currentTab,
+                isEmbed,
+                tenantScope,
                 theme,
                 currentLang,
                 availableLanguages,
@@ -673,6 +702,12 @@
     if (window.ZMaxViewLogs) app.component('view-logs', window.ZMaxViewLogs);
     if (window.ZMaxViewModules) app.component('view-modules', window.ZMaxViewModules);
     if (window.ZMaxViewSettings) app.component('view-settings', window.ZMaxViewSettings);
+    if (window.ZMaxViewIsolation) app.component('view-isolation', window.ZMaxViewIsolation);
+    if (window.ZMaxViewPhpApps) app.component('view-php-apps', window.ZMaxViewPhpApps);
+    if (window.ZMaxViewSslAcme) app.component('view-ssl-acme', window.ZMaxViewSslAcme);
+    if (window.ZMaxViewDbGovernor) app.component('view-db-governor', window.ZMaxViewDbGovernor);
+    if (window.ZMaxViewSecurityCenter) app.component('view-security-center', window.ZMaxViewSecurityCenter);
+    if (window.ZMaxViewPanelsCluster) app.component('view-panels-cluster', window.ZMaxViewPanelsCluster);
 
     app.mount('#app');
     window.ZMaxApp = app;

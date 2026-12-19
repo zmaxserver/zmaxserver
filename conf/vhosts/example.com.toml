@@ -75,7 +75,7 @@ dir = ""
 
 [vhost.tls]
 http2 = true
-strict_sni = false
+strict_sni = true
 min_version = "1.2"
 
 [vhost.static]

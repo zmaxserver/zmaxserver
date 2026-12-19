@@ -82,7 +82,7 @@ enabled = false
 port = 19483
 proxy_protocol = false
 ssl = true
-strict_sni = false
+strict_sni = true
 
 [logging]
 access_log = "logs/access.log"

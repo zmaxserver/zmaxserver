@@ -8,12 +8,15 @@ use crate::pipeline::l6_cache::{append_domain_and_uri_cache_tags, response_forbi
 use crate::pipeline::l5_router::ResolvedVHostContext;
 use crate::web_engine::MAX_GZIP_IN_MEMORY_BYTES;
 use std::net::IpAddr;
+use std::path::Path;
+use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::AsyncWrite;
 use zmax_cache::{parse_lscache_headers, CachedResponse};
 use zmax_compress::{gzip_compress, is_compressible_mime};
 use zmax_fastcgi::{FastCgiClient, FastCgiRequest};
+use zmax_static::StaticFileHandler;
 
 pub const FASTCGI_ALLOWED_METHODS: &[&str] = &["GET", "HEAD", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"];
 
@@ -95,28 +98,52 @@ pub async fn execute_and_prepare_php(
     // [kart-8] Sabit 5 sn yerine yapılandırmadan (vhost.php.dial_timeout_ms / mod_fastcgi) gelen bağlantı zaman aşımı
     let dial_timeout = Duration::from_millis(vhost_ctx.php_dial_timeout_ms.max(1));
 
-    // ZMX-002: Arka uç aşırı yük ve kuyruk doygunluğu koruması (503 Service Unavailable + Retry-After)
-    let backend_sem = crate::pipeline::l7_handlers::upstream::GLOBAL_BACKEND_SEMAPHORES
-        .get_or_create(&vhost_ctx.php_upstream, 100);
-
-    let _backend_permit = match tokio::time::timeout(dial_timeout, backend_sem.acquire()).await {
-        Ok(Ok(permit)) => permit,
-        _ => {
-            // Arka uç havuzu doymuş veya kuyruk zaman aşımına uğramış: 502 yerine 503 + Retry-After: 3
-            return Ok(Some(PreparedPhpResponse {
-                status: 503,
-                reason: "Service Unavailable".to_string(),
-                content_type: "text/html; charset=utf-8".to_string(),
-                headers: vec![
-                    ("Retry-After".to_string(), "3".to_string()),
-                    ("X-ZMax-Queue".to_string(), "Saturated".to_string()),
-                ],
-                body: b"<html><head><title>503 Service Unavailable</title></head><body><center><h1>503 Service Unavailable</h1><p>Arka uc sunucu kapasitesi dolu, lutfen birkac saniye sonra tekrar deneyin.</p><hr>ZMax Server</center></body></html>".to_vec(),
-                applied_gzip: false,
-                cache_forbidden: true,
-            }));
+    // [izolasyon] Kiracı EP (Entry Process) sınırı veya klasik global arka uç semaforu
+    let mut _ep_permit = None;
+    let mut _backend_permit = None;
+    if vhost_ctx.isolation.enabled {
+        let tenant_key = effective_ep_tenant_key(vhost_ctx);
+        let max_ep = vhost_ctx.isolation.entry_processes.max(1);
+        let ep_timeout = Duration::from_millis(vhost_ctx.isolation.ep_queue_timeout_ms.max(50));
+        match crate::pipeline::l7_handlers::upstream::GLOBAL_TENANT_EP_LIMITER
+            .acquire_or_limit(tenant_key, max_ep, ep_timeout)
+            .await
+        {
+            Ok(permit) => {
+                _ep_permit = Some(permit);
+            }
+            Err(_) => {
+                state.stats.ep_508_faults.fetch_add(1, Ordering::Relaxed);
+                return Ok(Some(build_ep_limit_response(vhost_ctx, tenant_key)));
+            }
         }
-    };
+    } else {
+        // ZMX-002: Arka uç aşırı yük ve kuyruk doygunluğu koruması (503 Service Unavailable + Retry-After)
+        let backend_sem = crate::pipeline::l7_handlers::upstream::GLOBAL_BACKEND_SEMAPHORES
+            .get_or_create(&vhost_ctx.php_upstream, 100);
+
+        match tokio::time::timeout(dial_timeout, backend_sem.acquire_owned()).await {
+            Ok(Ok(permit)) => {
+                _backend_permit = Some(permit);
+            }
+            _ => {
+                // Arka uç havuzu doymuş veya kuyruk zaman aşımına uğramış: 502 yerine 503 + Retry-After: 3
+                return Ok(Some(PreparedPhpResponse {
+                    status: 503,
+                    reason: "Service Unavailable".to_string(),
+                    content_type: "text/html; charset=utf-8".to_string(),
+                    headers: vec![
+                        ("Content-Type".to_string(), "text/html; charset=utf-8".to_string()),
+                        ("Retry-After".to_string(), "3".to_string()),
+                        ("X-ZMax-Queue".to_string(), "Saturated".to_string()),
+                    ],
+                    body: b"<html><head><title>503 Service Unavailable</title></head><body><center><h1>503 Service Unavailable</h1><p>Arka uc sunucu kapasitesi dolu, lutfen birkac saniye sonra tekrar deneyin.</p><hr>ZMax Server</center></body></html>".to_vec(),
+                    applied_gzip: false,
+                    cache_forbidden: true,
+                }));
+            }
+        }
+    }
     let fcgi_resp = if vhost_ctx.php_sapi.eq_ignore_ascii_case("lsapi") {
         zmax_fastcgi::lsapi::execute_lsapi(
             &vhost_ctx.php_upstream,
@@ -432,5 +459,172 @@ where
             let sent_err_bytes = if is_head { 0 } else { err_msg.len() };
             Ok((502, sent_err_bytes))
         }
+    }
+}
+
+/// Kiracı EP sınırlayıcı anahtarı: `tenant_user` doluysa onu, yoksa `vhost_name` değerini döner.
+#[inline]
+pub(crate) fn effective_ep_tenant_key(vhost_ctx: &ResolvedVHostContext) -> &str {
+    let user = vhost_ctx.isolation.tenant_user.trim();
+    if !user.is_empty() {
+        return user;
+    }
+    let vhost = vhost_ctx.vhost_name.trim();
+    if vhost.is_empty() {
+        "default"
+    } else {
+        vhost
+    }
+}
+
+/// EP sınırı aşıldığında dönülecek önbelleksiz HTTP 508 (veya yapılandırılan EP kodu) HTML yanıtını hazırlar.
+pub(crate) fn build_ep_limit_response(
+    vhost_ctx: &ResolvedVHostContext,
+    tenant_key: &str,
+) -> PreparedPhpResponse {
+    let status = if vhost_ctx.isolation.ep_status_code == 0 {
+        508
+    } else {
+        vhost_ctx.isolation.ep_status_code
+    };
+    let reason = match status {
+        508 => "Resource Limit Is Reached",
+        503 => "Service Unavailable",
+        429 => "Too Many Requests",
+        _ => "Resource Limit Is Reached",
+    };
+    let clean_tenant = tenant_key.replace(['\r', '\n', '\0'], "");
+
+    let custom_body = if vhost_ctx.error_docs.enabled {
+        vhost_ctx.error_docs.pages.get(&status).and_then(|rel_page| {
+            let custom_dir = if vhost_ctx.error_docs.dir.trim().is_empty() {
+                None
+            } else {
+                Some(Path::new(vhost_ctx.error_docs.dir.trim()))
+            };
+            let handler = StaticFileHandler::new(&vhost_ctx.doc_root);
+            handler
+                .resolve_error_doc_file(&vhost_ctx.doc_root, custom_dir, rel_page)
+                .ok()
+                .filter(|b| !b.is_empty())
+        })
+    } else {
+        None
+    };
+
+    let body = custom_body.unwrap_or_else(|| {
+        format!(
+            "<!DOCTYPE html><html lang=\"tr\"><head><meta charset=\"utf-8\"><title>{status} {reason}</title></head><body><center><h1>{status} {reason}</h1><p>Bu alan adi icin eszamanli giris sureci (Entry Process) sinirina ulasildi. Lutfen birkac saniye sonra tekrar deneyin.</p><hr>ZMax Server</center></body></html>"
+        )
+        .into_bytes()
+    });
+
+    PreparedPhpResponse {
+        status,
+        reason: reason.to_string(),
+        content_type: "text/html; charset=utf-8".to_string(),
+        headers: vec![
+            ("Content-Type".to_string(), "text/html; charset=utf-8".to_string()),
+            ("Retry-After".to_string(), "3".to_string()),
+            ("X-ZMax-Limit".to_string(), "EP".to_string()),
+            ("X-ZMax-Tenant".to_string(), clean_tenant),
+        ],
+        body,
+        applied_gzip: false,
+        cache_forbidden: true,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn minimal_vhost_ctx(tenant_user: &str, ep_status_code: u16) -> ResolvedVHostContext {
+        ResolvedVHostContext {
+            doc_root: std::path::PathBuf::from("www/html"),
+            index_files: vec!["index.php".to_string()],
+            php_enabled: true,
+            php_upstream: "127.0.0.1:9000".to_string(),
+            php_upstreams: Vec::new(),
+            php_sapi: "fastcgi".to_string(),
+            php_lb_policy: "least_conn".to_string(),
+            php_timeout: 30,
+            cache_enabled: false,
+            cache_expire: 60,
+            cache_stale_sec: 0,
+            vhost_name: "ornek.test".to_string(),
+            vhost_aliases: Vec::new(),
+            force_https: false,
+            hotlink_protection: false,
+            hotlink_config: zmax_config::HotlinkConfig::default(),
+            global_acl: zmax_security::IpAccessList::default(),
+            vhost_acl: zmax_security::IpAccessList::default(),
+            vhost_acl_engine: zmax_security::VhostAcl::default(),
+            rewrite_enabled: false,
+            rewrite_try_files: false,
+            rewrite_htaccess: false,
+            rewrite_rules: Vec::new(),
+            proxy_enabled: false,
+            proxy_upstream: String::new(),
+            proxy_path_prefix: "/".to_string(),
+            proxy_preserve_host: true,
+            proxy_websocket: false,
+            proxy_ext: zmax_config::ProxyExtConfig::default(),
+            auto_webp: false,
+            auto_avif: false,
+            etag_enabled: false,
+            last_modified_header: false,
+            max_log_size_bytes: 1024 * 1024,
+            headers_policy: None,
+            waf_enabled: None,
+            waf_exclude_paths: Vec::new(),
+            error_docs: zmax_config::VHostErrorDocsSection::default(),
+            logging: zmax_config::VHostLoggingSection::default(),
+            tls_http2: true,
+            acme_root: None,
+            auth: zmax_config::VHostAuthSection::default(),
+            php_dial_timeout_ms: 500,
+            autoindex: false,
+            block_dangerous_files: false,
+            isolation: zmax_config::VHostIsolationSection {
+                enabled: true,
+                tenant_user: tenant_user.to_string(),
+                ep_status_code,
+                ..zmax_config::VHostIsolationSection::default()
+            },
+        }
+    }
+
+    #[test]
+    fn ep_limit_response_uses_508_headers_and_forbids_cache() {
+        let ctx = minimal_vhost_ctx("web101", 508);
+        let key = effective_ep_tenant_key(&ctx);
+        assert_eq!(key, "web101");
+
+        let resp = build_ep_limit_response(&ctx, key);
+        assert_eq!(resp.status, 508);
+        assert_eq!(resp.reason, "Resource Limit Is Reached");
+        assert!(resp.cache_forbidden);
+        assert!(!resp.applied_gzip);
+        assert!(resp.headers.iter().any(|(k, v)| k == "Retry-After" && v == "3"));
+        assert!(resp.headers.iter().any(|(k, v)| k == "X-ZMax-Limit" && v == "EP"));
+        assert!(resp.headers.iter().any(|(k, v)| k == "X-ZMax-Tenant" && v == "web101"));
+        let body = String::from_utf8_lossy(&resp.body);
+        assert!(body.contains("508 Resource Limit Is Reached"));
+        assert!(!body.contains("style="));
+    }
+
+    #[test]
+    fn ep_limit_response_falls_back_to_vhost_name_and_strips_crlf() {
+        let ctx = minimal_vhost_ctx("   ", 0);
+        let key = effective_ep_tenant_key(&ctx);
+        assert_eq!(key, "ornek.test");
+
+        let resp = build_ep_limit_response(&ctx, "web101\r\nX-Injected: 1");
+        assert_eq!(resp.status, 508);
+        assert!(resp
+            .headers
+            .iter()
+            .any(|(k, v)| k == "X-ZMax-Tenant" && v == "web101X-Injected: 1"));
     }
 }

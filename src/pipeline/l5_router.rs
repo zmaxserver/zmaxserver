@@ -72,6 +72,8 @@ pub struct ResolvedVHostContext {
     pub php_dial_timeout_ms: u64,
     pub autoindex: bool,
     pub block_dangerous_files: bool,
+    /// Kiracı izolasyonu, EP 508, LVE, DB Governor, Egress ve uygulama ayarları.
+    pub isolation: zmax_config::VHostIsolationSection,
 }
 
 /// FastCGI bağlantı zaman aşımı (ms): vhost değeri verilmişse (ve 0 değilse) o; yoksa `mod_fastcgi`
@@ -333,7 +335,7 @@ pub(crate) enum VhostProto {
 }
 
 /// HTTP/1.1 ve HTTP/2 boru hattinin paylastigi vhost cozumleme adimi (Host -> `ResolvedVHostContext`).
-/// `proto` yalniz iki protokolun onceki farklarini korur (varsayilan indeks listesi, gunluk boyutu, baslik politikasi).
+/// `proto` yalniz iki protokolun onceki farklarini korur (varsayilan indeks listesi, gunluk boyutu).
 pub(crate) async fn resolve_vhost_context(
     state: &Arc<ServerState>,
     host: &str,
@@ -367,15 +369,11 @@ pub(crate) async fn resolve_vhost_context(
     let cache_stale_sec = rt.config.cache.stale_while_revalidate_sec;
     let ctx = match vh_opt {
         Some(vh) => {
-            let sec_headers = if proto == VhostProto::Http2 {
-                None
-            } else {
-                resolve_vhost_security_headers(
-                    policies.headers_enabled,
-                    &policies.security_headers,
-                    Some(&vh.entry),
-                )
-            };
+            let sec_headers = resolve_vhost_security_headers(
+                policies.headers_enabled,
+                &policies.security_headers,
+                Some(&vh.entry),
+            );
             ResolvedVHostContext {
                 doc_root: vh.resolved_doc_root.clone(),
                 index_files: vh.entry.index_files.clone(),
@@ -450,6 +448,7 @@ pub(crate) async fn resolve_vhost_context(
                 ),
                 autoindex: vh.entry.static_files.autoindex,
                 block_dangerous_files: vh.entry.security.block_dangerous_files,
+                isolation: vh.entry.isolation.clone(),
             }
         }
         None => ResolvedVHostContext {
@@ -492,15 +491,11 @@ pub(crate) async fn resolve_vhost_context(
             etag_enabled: policies.static_policy.etag_enabled,
             last_modified_header: policies.static_policy.last_modified_header,
             max_log_size_bytes,
-            headers_policy: if proto == VhostProto::Http2 {
-                None
-            } else {
-                resolve_vhost_security_headers(
-                    policies.headers_enabled,
-                    &policies.security_headers,
-                    None,
-                )
-            },
+            headers_policy: resolve_vhost_security_headers(
+                policies.headers_enabled,
+                &policies.security_headers,
+                None,
+            ),
             php_upstreams: Vec::new(),
             php_sapi: "fastcgi".to_string(),
             php_lb_policy: "least_conn".to_string(),
@@ -518,6 +513,7 @@ pub(crate) async fn resolve_vhost_context(
             ),
             autoindex: policies.static_policy.directory_browsing,
             block_dangerous_files: false,
+            isolation: zmax_config::VHostIsolationSection::default(),
         },
     };
     (policies, redis_client, ctx, is_unknown_host)

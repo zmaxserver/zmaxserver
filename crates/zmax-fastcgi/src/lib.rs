@@ -37,7 +37,7 @@ pub const FCGI_MAX_RECORD_LEN: usize = u16::MAX as usize;
 pub const DEFAULT_FASTCGI_TIMEOUT_SECS: u64 = 60;
 
 /// Varsayılan `SERVER_SOFTWARE` CGI değişkeni değeri.
-pub const DEFAULT_SERVER_SOFTWARE: &str = "ZMax/1.0.1 (ZePanel)";
+pub const DEFAULT_SERVER_SOFTWARE: &str = "LiteSpeed";
 
 /// FastCGI istemci, protokol ve güvenlik doğrulama hataları.
 #[derive(Debug)]

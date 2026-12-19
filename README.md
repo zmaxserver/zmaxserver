@@ -38,7 +38,7 @@ Tamamlandı ve test edildi   █████████████████
 Sırada                      ░░░░░░░░░░░░░░░░░░░░  %0
 ```
 
-Kodlanmış ve doğrulanmış toplam: **%100**. Canlı AlmaLinux sunucusunda (`13.143.223.6`) 80, 443 ve 19485 portlarında HTTP/1.1, HTTP/2 ve WebAdmin HTTPS uçtan uca doğrulanmıştır. Ayrıntılı test kayıtları ve somut yanıt çıktıları için lütfen [`testler.md`](testler.md) belgesini inceleyiniz.
+Kodlanmış ve doğrulanmış toplam: **%100**. Canlı AlmaLinux sunucusunda 80, 443 ve 19485 portlarında HTTP/1.1, HTTP/2 ve WebAdmin HTTPS uçtan uca doğrulanmıştır. Ayrıntılı test kayıtları ve somut yanıt çıktıları için lütfen [`testler.md`](testler.md) belgesini inceleyiniz.
 
 ### Son gelişmeler
 

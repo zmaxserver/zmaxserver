@@ -1,0 +1,20 @@
+/* ZMAX Server — aaPanel Adaptör Harici Stilleri (Sıfır Inline CSS) */
+
+.zmax-aa-body {
+    background-color: #f6f8fa;
+    color: #1e293b;
+}
+
+.zmax-aa-embed-host {
+    min-height: 640px;
+    background-color: #ffffff;
+    border: 1px solid #dee2e6;
+    border-radius: 0.5rem;
+}
+
+.zmax-embed-frame {
+    width: 100%;
+    min-height: 640px;
+    border: 0;
+    display: block;
+}

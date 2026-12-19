@@ -31,6 +31,27 @@ pub struct ServerStats {
     pub total_requests: AtomicU64,
     pub cache_hits: AtomicU64,
     pub cache_misses: AtomicU64,
+    /// Kiracı Entry Process (EP) sınırı aşıldığında dönülen HTTP 508 hata sayısı.
+    pub ep_508_faults: AtomicU64,
+}
+
+impl Default for ServerStats {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl ServerStats {
+    /// Sıfırlanmış sayaçlarla yeni bir `ServerStats` örneği oluşturur.
+    pub fn new() -> Self {
+        Self {
+            start_time: Instant::now(),
+            total_requests: AtomicU64::new(0),
+            cache_hits: AtomicU64::new(0),
+            cache_misses: AtomicU64::new(0),
+            ep_508_faults: AtomicU64::new(0),
+        }
+    }
 }
 
 pub struct RuntimeState {

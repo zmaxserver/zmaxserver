@@ -1,5 +1,6 @@
 use crate::pipeline::l6_cache::{request_has_bypass_cookie_or_auth, respect_request_cache_control};
-use crate::pipeline::l5_router::LogMeta;
+use crate::modules_runtime::CompiledPolicies;
+use crate::pipeline::l5_router::{LogMeta, ResolvedVHostContext};
 use super::php::execute_and_prepare_php;
 use super::proxy_h2::{serve_h2_proxy_request, H2BodyReceiver};
 use crate::pipeline::l6_cache::{process_cache_purge_request, purge_response_parts, PurgeRequestOutcome};
@@ -51,6 +52,50 @@ pub async fn handle_h2_dispatched_request(
     let (policies, _, vhost_ctx, is_unknown_host) =
         resolve_vhost_context(state, effective_host, VhostProto::Http2).await;
 
+    let (status, mut headers, body, log_meta) = dispatch_h2_resolved(
+        req,
+        real_ip,
+        state,
+        is_https,
+        listen_port,
+        req_id,
+        proxy_stream,
+        effective_host,
+        &policies,
+        &vhost_ctx,
+        is_unknown_host,
+    )
+    .await?;
+
+    // Guvenlik basliklari (HSTS, X-Frame-Options, nosniff, ...): HTTP/1.1 ile AYNI ilke. Hata, yonlendirme,
+    // vekil, PHP ve statik dahil tum yanit yollarina tek noktadan uygulanir; mevcut basliklar ezilmez.
+    if let Some(policy) = vhost_ctx.headers_policy.as_ref() {
+        policy.append_header_pairs(&mut headers, is_https);
+    }
+    Ok((status, headers, body, log_meta))
+}
+
+/// Cozumlenmis vhost baglamiyla HTTP/2 istegini boru hattindan gecirir; yanit basliklari ilke
+/// uygulanmadan doner (ilkeyi `handle_h2_dispatched_request` tek noktadan ekler).
+// Neden izinli: parametreler cozumlenmis baglam ile ayni cagrinin girdileridir; ~25 donus noktasi
+// ayni kalsin diye govde ayni imza mantigiyla ayrildi.
+#[allow(clippy::too_many_arguments)]
+async fn dispatch_h2_resolved(
+    req: &ParsedHttpRequest,
+    real_ip: IpAddr,
+    state: &Arc<ServerState>,
+    is_https: bool,
+    listen_port: u16,
+    req_id: &str,
+    proxy_stream: &mut Option<H2BodyReceiver>,
+    effective_host: &str,
+    policies: &CompiledPolicies,
+    vhost_ctx: &ResolvedVHostContext,
+    is_unknown_host: bool,
+) -> Result<
+    (u16, Vec<(String, String)>, bytes::Bytes, LogMeta),
+    Box<dyn std::error::Error + Send + Sync>,
+> {
     let real_ip: IpAddr = crate::pipeline::l3_realip::resolve_real_ip(
         &policies.realip,
         real_ip,

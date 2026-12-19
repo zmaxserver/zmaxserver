@@ -1142,3 +1142,406 @@ code {
         font-size: 12px;
     }
 }
+
+/* ========================================================================
+   LIVESTATS, SERVER CONFIG & ISOLATION (U8) HARİCİ STİLLER (Zero Inline CSS)
+   ======================================================================== */
+.livestats-metric-val {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+}
+
+.livestats-load-col {
+    min-width: 160px;
+}
+
+.server-config-section-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.zmax-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(3px);
+    z-index: 1060;
+}
+
+.zmax-modal-card {
+    height: auto;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.zmax-modal-sm {
+    max-width: 480px;
+}
+
+.zmax-modal-md {
+    max-width: 520px;
+}
+
+.zmax-modal-lg {
+    max-width: 760px;
+}
+
+.zmax-progress-danger::-webkit-progress-value {
+    background: var(--red);
+}
+
+.zmax-progress-danger::-moz-progress-bar {
+    background: var(--red);
+}
+
+.isolation-profile-card {
+    background: var(--bg-inner);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.15s ease, background-color 0.15s ease;
+    text-align: left;
+    width: 100%;
+    color: var(--text-silver);
+}
+
+.isolation-profile-card:hover {
+    border-color: var(--orange-border);
+    transform: translateY(-1px);
+}
+
+.isolation-profile-card.active {
+    background: var(--orange-dim);
+    border-color: var(--orange);
+}
+
+.isolation-profile-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 9999px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border: 1px solid var(--border-color);
+    background: var(--bg-inner);
+    color: var(--text-silver);
+}
+
+.isolation-profile-starter {
+    color: var(--text-silver);
+    border-color: var(--border-focus);
+}
+
+.isolation-profile-standard {
+    color: #38bdf8;
+    border-color: rgba(56, 189, 248, 0.35);
+    background: rgba(56, 189, 248, 0.1);
+}
+
+.isolation-profile-business {
+    color: var(--orange);
+    border-color: var(--orange-border);
+    background: var(--orange-dim);
+}
+
+.isolation-profile-vip {
+    color: var(--green);
+    border-color: var(--green-border);
+    background: var(--green-bg);
+}
+
+.isolation-terminal {
+    height: 240px;
+}
+
+.isolation-sev-critical,
+.isolation-sev-error {
+    color: var(--red);
+    font-weight: 700;
+}
+
+.isolation-sev-high,
+.isolation-sev-warning {
+    color: var(--yellow);
+    font-weight: 700;
+}
+
+.isolation-sev-info {
+    color: var(--green);
+    font-weight: 700;
+}
+
+.isolation-kv-chip {
+    background: var(--bg-inner);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+}
+
+/* ========================================================================
+   ZERO INLINE CSS DESTEĞİ, EMBED MODU & U9-U13 YENİ EKRAN SINIFLARI
+   ======================================================================== */
+.auth-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(4px);
+    z-index: 1060;
+    overflow-y: auto;
+}
+
+.auth-modal-card {
+    max-width: 500px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85);
+    border: 1px solid var(--border-color);
+}
+
+.zmax-modal-backdrop-scroll {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(3px);
+    z-index: 1055;
+    overflow-y: auto;
+}
+
+.zmax-modal-xl {
+    max-width: 860px;
+    max-height: 94vh;
+    overflow-y: auto;
+}
+
+.zmax-modal-lg-540 {
+    max-width: 540px;
+}
+
+.zmax-alert-success {
+    background: rgba(0, 230, 118, 0.08);
+    border: 1px solid rgba(0, 230, 118, 0.25);
+}
+
+.zmax-alert-danger {
+    background: var(--red-bg);
+    border: 1px solid var(--red);
+    color: var(--red);
+}
+
+.zmax-input-mono {
+    font-family: "JetBrains Mono", Consolas, monospace;
+}
+
+.zmax-input-compact {
+    font-size: 0.85rem;
+}
+
+.zmax-textarea-code {
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 0.85rem;
+    line-height: 1.45;
+}
+
+.zmax-input-eye-btn {
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    bottom: 4px;
+    padding: 0 10px;
+    border: none;
+}
+
+.zmax-border-sep {
+    border-color: var(--border-color) !important;
+}
+
+.listener-card-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.listener-card-endpoint {
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.listener-tls-box {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.listener-vhosts-box {
+    max-height: 110px;
+    overflow-y: auto;
+    background: rgba(0, 0, 0, 0.2);
+}
+
+.template-card-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+/* ?embed=1 ve ?scope=tenant:<user> Modu */
+.app-shell.embed-mode .sidebar,
+.app-shell.embed-mode .topbar,
+.app-shell.embed-mode .app-footer,
+.app-shell.embed-mode .sidebar-backdrop {
+    display: none !important;
+}
+
+.app-shell.embed-mode .main-wrapper {
+    margin-left: 0;
+    width: 100%;
+}
+
+.app-shell.embed-mode .content-area {
+    margin-top: 0;
+    margin-bottom: 0;
+    padding: 16px;
+}
+
+.embed-scope-banner {
+    background: var(--orange-dim);
+    border: 1px solid var(--orange-border);
+    border-radius: var(--radius-sm);
+    padding: 8px 14px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12.5px;
+}
+
+/* U9-U13 Yeni Kart, Kod Editörü, Diff ve Durum Sınıfları */
+.status-warning {
+    background: var(--yellow-bg);
+    color: var(--yellow);
+    border: 1px solid rgba(255, 179, 0, 0.35);
+}
+
+.zmax-badge-info {
+    background: rgba(56, 189, 248, 0.12);
+    color: #38bdf8;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.zmax-code-editor {
+    min-height: 220px;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 12.5px;
+    line-height: 1.5;
+    background: #04060b;
+    color: #e2e8f0;
+}
+
+.zmax-diff-box {
+    background: #04060b;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    font-family: "JetBrains Mono", Consolas, monospace;
+    font-size: 12px;
+    max-height: 260px;
+    overflow-y: auto;
+}
+
+.zmax-diff-add {
+    background: rgba(0, 230, 118, 0.12);
+    color: var(--green);
+    padding: 1px 6px;
+}
+
+.zmax-diff-del {
+    background: rgba(255, 61, 113, 0.12);
+    color: var(--red);
+    padding: 1px 6px;
+}
+
+.zmax-toggle-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
+    gap: 10px;
+}
+
+.zmax-switch-tile {
+    background: var(--bg-inner);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.zmax-metric-box {
+    background: var(--bg-inner);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    height: 100%;
+}
+
+.zmax-window-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-inner);
+    border: 1px solid var(--border-color);
+    font-size: 12px;
+}
+
+.zmax-wizard-step {
+    background: var(--bg-inner);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.zmax-kv-row {
+    background: var(--bg-inner);
+    border-color: var(--border-color) !important;
+}
+
+.border-separator {
+    border-color: var(--border-color) !important;
+}
+
+.status-dot-muted {
+    background: var(--text-muted);
+    opacity: 0.45;
+}
+
+.table-zmax {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--text-silver);
+}
+
+.table-zmax th,
+.table-zmax td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 13px;
+    vertical-align: middle;
+}
+
+.table-zmax th {
+    background: var(--bg-inner);
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+}

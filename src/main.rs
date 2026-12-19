@@ -184,6 +184,7 @@ mod tests {
                 total_requests: std::sync::atomic::AtomicU64::new(0),
                 cache_hits: std::sync::atomic::AtomicU64::new(0),
                 cache_misses: std::sync::atomic::AtomicU64::new(0),
+                ep_508_faults: std::sync::atomic::AtomicU64::new(0),
             },
         })
     }
@@ -1363,6 +1364,7 @@ mod tests {
                 total_requests: std::sync::atomic::AtomicU64::new(0),
                 cache_hits: std::sync::atomic::AtomicU64::new(0),
                 cache_misses: std::sync::atomic::AtomicU64::new(0),
+                ep_508_faults: std::sync::atomic::AtomicU64::new(0),
             },
         })
     }
@@ -1604,6 +1606,145 @@ mod tests {
         let _ = std::fs::remove_dir_all(&state.base_dir);
     }
 
+    /// Gercek h2 istemcisiyle tek GET atar (govde okunur); durum kodu ve yanit basliklarini dondurur.
+    async fn h2_get_headers(
+        state: &Arc<ServerState>,
+        host: &str,
+        is_https: bool,
+    ) -> (http::StatusCode, http::HeaderMap) {
+        let (client_io, server_io) = tokio::io::duplex(256 * 1024);
+        let st = Arc::clone(state);
+        let peer: SocketAddr = "127.0.0.1:51234".parse().unwrap();
+        let port = if is_https { 443 } else { 80 };
+        tokio::spawn(async move {
+            let _ =
+                h2_engine::handle_h2_connection(server_io, peer, st, is_https, port, None).await;
+        });
+        let (mut client, h2_conn) = h2::client::handshake(client_io)
+            .await
+            .expect("h2 client handshake");
+        tokio::spawn(async move {
+            let _ = h2_conn.await;
+        });
+        let req = http::Request::builder()
+            .method("GET")
+            .uri(format!("https://{host}/"))
+            .header("host", host)
+            .body(())
+            .unwrap();
+        let (response, _) = client.send_request(req, true).expect("h2 send request");
+        let resp = response.await.expect("h2 response");
+        let (parts, mut body) = resp.into_parts();
+        while let Some(chunk) = body.data().await {
+            let b = chunk.expect("h2 data chunk");
+            let _ = body.flow_control().release_capacity(b.len());
+        }
+        (parts.status, parts.headers)
+    }
+
+    /// HTTP/1.1 ham yanitinin baslik blogundan tek basligin degerini okur (ad buyuk/kucuk harf duyarsiz).
+    fn h1_header_value(raw: &str, name: &str) -> Option<String> {
+        raw.split("\r\n\r\n")
+            .next()?
+            .split("\r\n")
+            .skip(1)
+            .find_map(|line| {
+                let (k, v) = line.split_once(':')?;
+                k.trim()
+                    .eq_ignore_ascii_case(name)
+                    .then(|| v.trim().to_string())
+            })
+    }
+
+    #[tokio::test]
+    async fn http2_security_headers_follow_the_same_policy_as_http1() {
+        let state = test_state_with("h2_sec_policy", false, "");
+        {
+            // Genel HSTS kapali; HSTS yalniz vhost `[vhost.headers] hsts = true` (zPanel ajaninin yazdigi
+            // bicim) ile gelir. includeSubDomains genel ilkeden (mod_headers) gelir.
+            let mut rt = state.runtime.write().await;
+            rt.policies.security_headers.hsts_enabled = false;
+            rt.policies.security_headers.hsts_include_subdomains = true;
+            rt.vhosts[0].entry.headers.hsts = true;
+        }
+
+        let r_h1 = run_request(
+            &state,
+            true,
+            "GET / HTTP/1.1\r\nHost: site.test\r\nConnection: close\r\n\r\n",
+        )
+        .await;
+        assert!(r_h1.starts_with("HTTP/1.1 200 OK"), "{r_h1}");
+
+        let (status, h2) = h2_get_headers(&state, "site.test", true).await;
+        assert_eq!(status, http::StatusCode::OK);
+        for name in [
+            "strict-transport-security",
+            "x-content-type-options",
+            "x-frame-options",
+            "referrer-policy",
+            "server",
+        ] {
+            let h1_val = h1_header_value(&r_h1, name);
+            let h2_val = h2
+                .get(name)
+                .and_then(|v| v.to_str().ok())
+                .map(str::to_string);
+            assert!(h1_val.is_some(), "HTTP/1.1 {name} bekleniyordu: {r_h1}");
+            assert_eq!(h2_val, h1_val, "HTTP/2 {name} HTTP/1.1 ile ayni olmali");
+        }
+        assert_eq!(
+            h2.get("strict-transport-security").unwrap(),
+            "max-age=31536000; includeSubDomains"
+        );
+        assert_eq!(h2.get("x-content-type-options").unwrap(), "nosniff");
+        assert_eq!(h2.get("x-frame-options").unwrap(), "SAMEORIGIN");
+
+        // Acik metin h2 (TLS yok): HSTS verilmez, digerleri verilir (HTTP/1.1 ile ayni kural).
+        let (status_c, h2c) = h2_get_headers(&state, "site.test", false).await;
+        assert_eq!(status_c, http::StatusCode::OK);
+        assert!(h2c.get("strict-transport-security").is_none(), "{h2c:?}");
+        assert_eq!(h2c.get("x-content-type-options").unwrap(), "nosniff");
+
+        let _ = std::fs::remove_dir_all(&state.base_dir);
+    }
+
+    #[tokio::test]
+    async fn http2_security_headers_respect_vhost_opt_out_and_cover_error_responses() {
+        let state = test_state_with("h2_sec_optout", false, "");
+
+        // Bilinmeyen Host -> 403; varsayilan ilke H2'de de uygulanir (HTTP/1.1 ile ayni).
+        let (status, h2) = h2_get_headers(&state, "bilinmeyen.test", true).await;
+        assert_eq!(status, http::StatusCode::FORBIDDEN);
+        assert_eq!(
+            h2.get("strict-transport-security").unwrap(),
+            "max-age=31536000"
+        );
+        assert_eq!(h2.get("x-content-type-options").unwrap(), "nosniff");
+
+        // vhost guvenlik basliklarini ve HSTS'i kapatinca H2 yaniti da basliksiz kalir.
+        {
+            let mut rt = state.runtime.write().await;
+            rt.vhosts[0].entry.headers.security_headers = false;
+            rt.vhosts[0].entry.headers.hsts = false;
+        }
+        let (status, h2) = h2_get_headers(&state, "site.test", true).await;
+        assert_eq!(status, http::StatusCode::OK);
+        for name in [
+            "strict-transport-security",
+            "x-content-type-options",
+            "x-frame-options",
+            "referrer-policy",
+        ] {
+            assert!(
+                h2.get(name).is_none(),
+                "{name} kapali vhost'ta bulunmamali: {h2:?}"
+            );
+        }
+
+        let _ = std::fs::remove_dir_all(&state.base_dir);
+    }
+
     #[tokio::test]
     async fn kart2_real_bytes_all_response_types_and_panel_compatibility() {
         // 1. Mock proxy backend
@@ -1769,6 +1910,7 @@ mod tests {
                 total_requests: std::sync::atomic::AtomicU64::new(0),
                 cache_hits: std::sync::atomic::AtomicU64::new(0),
                 cache_misses: std::sync::atomic::AtomicU64::new(0),
+                ep_508_faults: std::sync::atomic::AtomicU64::new(0),
             },
         });
 
@@ -2221,6 +2363,7 @@ mod tests {
                 total_requests: std::sync::atomic::AtomicU64::new(0),
                 cache_hits: std::sync::atomic::AtomicU64::new(0),
                 cache_misses: std::sync::atomic::AtomicU64::new(0),
+                ep_508_faults: std::sync::atomic::AtomicU64::new(0),
             },
         });
 

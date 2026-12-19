@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZMAX Server — aaPanel İzolasyon ve Güvenlik</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="static/css/aapanel-zmax.css">
+    <script src="../common/sso_embed.js" defer></script>
+    <script src="static/js/aapanel-zmax.js" defer></script>
+</head>
+<body class="zmax-aa-body">
+    <header class="border-bottom bg-white py-3">
+        <div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h1 class="h5 mb-0 fw-bold">ZMAX Server — aaPanel / btPanel Eklentisi</h1>
+                <small class="text-secondary"><code>/www/wwwroot/*</code> kiracı izolasyonu, ClamAV ve SSO WebAdmin</small>
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-outline-primary btn-sm" data-aa-action="refresh">Durumu Yenile</button>
+                <button type="button" class="btn btn-primary btn-sm" data-aa-action="apply">Kiracıyı Uygula</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container-fluid py-4">
+        <div id="zmaxAaStatus" class="alert alert-info d-none" role="status" aria-live="polite"></div>
+
+        <nav class="nav nav-tabs mb-4" aria-label="aaPanel Sekmeleri">
+            <button type="button" class="nav-link active" data-aa-tab="aa-isolation">Kiracı İzolasyonu</button>
+            <button type="button" class="nav-link" data-aa-tab="aa-embed">ZMAX WebAdmin (?embed=1)</button>
+        </nav>
+
+        <section id="aa-isolation" data-aa-panel="1">
+            <div class="row g-3">
+                <div class="col-lg-6">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-white"><h2 class="h6 mb-0">Site İzolasyon Formu</h2></div>
+                        <div class="card-body">
+                            <form id="zmaxAaForm" class="vstack gap-3">
+                                <div>
+                                    <label for="aaDomainInput" class="form-label">Alan Adı</label>
+                                    <input type="text" id="aaDomainInput" class="form-control" value="example.com" required>
+                                </div>
+                                <div>
+                                    <label for="aaUserInput" class="form-label">Sistem Kullanıcısı</label>
+                                    <input type="text" id="aaUserInput" class="form-control" value="www" required>
+                                </div>
+                                <div>
+                                    <label for="aaProfileSelect" class="form-label">Profil</label>
+                                    <select id="aaProfileSelect" class="form-select">
+                                        <option value="starter">Starter (%50 CPU / 512MB / 10 EP)</option>
+                                        <option value="standard" selected>Standard (%100 CPU / 1024MB / 20 EP)</option>
+                                        <option value="business">Business (%200 CPU / 2048MB / 40 EP)</option>
+                                        <option value="vip">VIP (%400 CPU / 4096MB / 80 EP)</option>
+                                    </select>
+                                </div>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-primary" data-aa-action="apply">TenantSpec Uygula</button>
+                                    <button type="button" class="btn btn-outline-danger" data-aa-action="scan">ClamAV Tara</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card shadow-sm h-100">
+                        <div class="card-header bg-white"><h2 class="h6 mb-0">IPC &amp; Kapsam Bilgisi</h2></div>
+                        <div class="card-body">
+                            <dl class="row mb-0">
+                                <dt class="col-sm-5">Unix Soket</dt>
+                                <dd class="col-sm-7"><code>/run/zmax/isolator.sock</code></dd>
+                                <dt class="col-sm-5">Varsayılan Kök</dt>
+                                <dd class="col-sm-7"><code>/www/wwwroot/&lt;domain&gt;</code></dd>
+                                <dt class="col-sm-5">Aktif Kapsam</dt>
+                                <dd class="col-sm-7"><code id="aaScopeLabel">admin</code></dd>
+                            </dl>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="aa-embed" class="d-none" data-aa-panel="1">
+            <div id="zmax-aa-embed-host" class="zmax-aa-embed-host"
+                data-base-url="https://127.0.0.1:7089"
+                data-scope="admin"
+                data-view="isolation">
+            </div>
+        </section>
+    </main>
+</body>
+</html>
