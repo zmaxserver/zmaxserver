@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ZMax Katmanlı Mimari Şeması (37 Parça)</title>
+<title>ZMax Kurumsal Katmanlı Mimari Şeması (53 Parça)</title>
 <style>
   :root{--bg:#f2f4f8;--card:#ffffff;--line:#d5dae3;--text:#1b2333;--muted:#4f5870;--accent:#2f5fd0;--accent-h:#244db0}
   *{box-sizing:border-box;margin:0;padding:0}
@@ -25,8 +25,8 @@
 </head>
 <body>
 <header>
-  <h1>ZMax Server — 37 Parçalı Katmanlı Mimari Şeması</h1>
-  <p>Katmanlara göre şema. Ayrıntı belgeleri: doc/00_MIMARI_GENEL_BAKIS.md ve 01–07.</p>
+  <h1>ZMax Server — 53 Parçalı Kurumsal Katmanlı Mimari Şeması (v5.0, Çoklu Panel &amp; Tam İzolasyon)</h1>
+  <p>Katmanlara göre kurumsal şema. Ayrıntı belgeleri: doc/00_MIMARI_GENEL_BAKIS.md, 01–07 ve docs/gelistirme.md (v2.0, Faz 0–4).</p>
 </header>
 <div class="actions">
   <button type="button" id="btnSvg">SVG olarak indir</button>
@@ -34,514 +34,821 @@
   <span id="durum" role="status" aria-live="polite"></span>
 </div>
 <main class="kutu">
-<svg id="semaSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 2000" role="img" aria-labelledby="semaBaslik semaAciklama">
-<title id="semaBaslik">ZMax Server 37 parçalı katmanlı mimari şeması</title>
-<desc id="semaAciklama">WebAdmin, Rust-Go köprüsü, yönetim API, çekirdek, web trafik boru hattı ve altyapı crate katmanları; katmanlar arası çağrı okları, yeni yazılacak parçalar, açık sorunlar, bağımlılık kuralları ve kararlar.</desc>
+<svg id="semaSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 2550" role="img" aria-labelledby="semaBaslik semaAciklama">
+<title id="semaBaslik">ZMax Server 53 parçalı kurumsal katmanlı mimari şeması</title>
+<desc id="semaAciklama">13 WebAdmin ekranı (U1-U13), 5 Rust-Go köprüsü (B1-B5), 12 Yönetim API modülü (A1-A12), 7 Çekirdek parçası (K1-K7), 8 Web Trafik katmanı (L1-L8), altyapı crate katmanı ve 8 kurumsal izolasyon ile evrensel çoklu panel adaptör katmanı (I1-I8).</desc>
 <style>
-  .t-main{font:700 26px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#1b2333}
-  .t-sub{font:400 14px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#5a6376}
+  .t-main{font:700 25px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#1b2333}
+  .t-sub{font:400 13.5px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#5a6376}
   .t-tag{font:700 12px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;letter-spacing:.06em}
   .t-band{font:700 16px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#1b2333}
   .t-bsub{font:400 12.5px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#5a6376}
   .t-doc{font:400 12px Consolas,'Courier New',monospace;fill:#6b7385}
   .t-grp{font:700 11px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
-  .t-id{font:700 13px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#fff}
-  .t-yeni{font:700 10px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#b4531a}
-  .t-title{font:700 14px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#1b2333}
-  .t-file{font:400 11.5px Consolas,'Courier New',monospace;fill:#3d4659}
-  .t-desc{font:400 11px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#5a6376}
-  .t-warn{font:700 11px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#b4531a}
+  .t-id{font:700 12.5px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#fff}
+  .t-yeni{font:700 9.5px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#b4531a}
+  .t-yeni-i{font:700 9.5px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#1f7a8c}
+  .t-title{font:700 13px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#1b2333}
+  .t-file{font:400 11px Consolas,'Courier New',monospace;fill:#3d4659}
+  .t-desc{font:400 10.5px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#5a6376}
+  .t-warn{font:700 10.5px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#b4531a}
   .t-lbl{font:400 10px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#3d4659}
   .t-note{font:400 12.5px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#3d4659}
-  .t-open{font:700 12.5px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#b4531a}</style>
+  .t-open{font:700 12.5px 'Segoe UI',Roboto,Helvetica,Arial,sans-serif;fill:#b4531a}
+</style>
 <defs>
 <marker id="ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#555a66"/></marker>
 <marker id="okd" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#b4531a"/></marker>
+<marker id="oki" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 L9 5 L0 9 z" fill="#1f7a8c"/></marker>
 </defs>
-<rect x="0" y="0" width="1700" height="2000" fill="#fafbfd"/>
-<text x="30" y="52" class="t-main">ZMax Server — 37 Parçalı Katmanlı Mimari Şeması (v3.2, zCage İzolasyonlu)</text>
-<text x="30" y="78" class="t-sub">7 Çekirdek + 8 Web Trafik Katmanı + 9 Yönetim API Modülü + 7 WebAdmin Bileşeni + 5 Rust↔Go Köprü Parçası + 1 zCage Sandbox = 37</text>
-<text x="30" y="98" class="t-sub">Görsel sıra veri akışına göredir (üstten alta: arayüz → köprü → API → çekirdek → trafik hattı → altyapı); belge numaraları 00–07 sırasıyla farklıdır.</text>
-<rect x="1180" y="38" width="30" height="16" rx="4" fill="#fff" stroke="#555a66" stroke-dasharray="4 3"/><text x="1218" y="51" class="t-note">kesikli: kısmen yazılmış</text>
-<text x="1180" y="74" class="t-open">⚠ kırmızı-turuncu: açık sorun</text>
-<line x1="1180" y1="92" x2="1218" y2="92" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/><text x="1224" y="96" class="t-note">çağrı / veri akışı</text>
-<rect x="30" y="130" width="1640" height="194" rx="12" fill="#f3ecfb" stroke="#7d4fc4" stroke-width="1.5"/>
-<rect x="30" y="130" width="8" height="194" rx="4" fill="#7d4fc4"/>
-<rect x="817.5714285714287" y="178" width="841.4285714285716" height="120" rx="9" fill="none" stroke="#7d4fc4" stroke-width="1.2" stroke-dasharray="5 4"/>
-<text x="1651.0000000000002" y="174" text-anchor="end" class="t-grp" fill="#7d4fc4">ekranlar</text>
+
+<rect x="0" y="0" width="1700" height="2550" fill="#fafbfd"/>
+<text x="30" y="50" class="t-main">ZMax Server — 53 Parçalı Kurumsal Katmanlı Mimari Şeması (v5.0, Çoklu Panel &amp; Tam İzolasyon)</text>
+<text x="30" y="76" class="t-sub">7 Çekirdek + 8 Web Trafik Katmanı + 12 Yönetim API Modülü + 13 WebAdmin Bileşeni + 5 Rust↔Go Köprü Parçası + 8 İzolasyon &amp; Evrensel Panel Parçası = 53</text>
+<text x="30" y="96" class="t-sub">Görsel sıra veri akışına göredir (üstten alta: WebAdmin → köprü → API → çekirdek → trafik hattı → altyapı → izolasyon &amp; tüm paneller); ayrıntı: docs/gelistirme.md (v2.0, Faz 0–4).</text>
+
+<rect x="1180" y="26" width="30" height="16" rx="4" fill="#fff" stroke="#d9822b" stroke-dasharray="4 3"/><text x="1218" y="39" class="t-note">KISMİ: kısmen yazılmış</text>
+<rect x="1180" y="48" width="30" height="16" rx="4" fill="#e6f4f4" stroke="#1f7a8c" stroke-dasharray="4 3"/><text x="1218" y="61" class="t-note">YENİ: kodlandı &amp; paketlendi (v1.0.13, Faz 0–4)</text>
+<text x="1180" y="81" class="t-open">⚠ kırmızı-turuncu: açık sorun</text>
+<line x1="1180" y1="98" x2="1218" y2="98" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<line x1="1226" y1="98" x2="1264" y2="98" stroke="#1f7a8c" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+<text x="1272" y="102" class="t-note">çağrı / yeni izolasyon IPC akışı</text>
+
+<!-- BÖLÜM 3: WebAdmin Arayüzü — 2 Satır (U1-U13) -->
+<rect x="30" y="130" width="1640" height="318" rx="12" fill="#f3ecfb" stroke="#7d4fc4" stroke-width="1.5"/>
+<rect x="30" y="130" width="8" height="318" rx="4" fill="#7d4fc4"/>
+<rect x="736" y="178" width="924" height="120" rx="9" fill="none" stroke="#7d4fc4" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="1652" y="174" text-anchor="end" class="t-grp" fill="#7d4fc4">mevcut ekranlar</text>
+
 <rect x="56" y="186" width="120" height="104" rx="8" fill="#f1f3f7" stroke="#7b8498" stroke-width="1.2"/>
-<text x="116" y="220" text-anchor="middle" class="t-title">WebAdmin</text>
-<text x="116" y="242" text-anchor="middle" class="t-file">Port 19485</text>
-<text x="116" y="260" text-anchor="middle" class="t-desc">tarayıcı</text>
-<rect x="192" y="186" width="194.85714285714286" height="104" rx="8" fill="#ffffff" stroke="#7d4fc4" stroke-width="1.2"/>
+<text x="116" y="218" text-anchor="middle" class="t-title">WebAdmin</text>
+<text x="116" y="238" text-anchor="middle" class="t-file">Port 19485</text>
+<text x="116" y="256" text-anchor="middle" class="t-desc">Admin + Müşteri</text>
+<text x="116" y="272" text-anchor="middle" class="t-desc">?embed=1 SSO</text>
+
+<rect x="192" y="186" width="172" height="104" rx="8" fill="#ffffff" stroke="#7d4fc4" stroke-width="1.2"/>
 <rect x="200" y="194" width="38" height="20" rx="5" fill="#7d4fc4"/>
 <text x="219" y="208" text-anchor="middle" class="t-id">U1</text>
-<text x="289.42857142857144" y="232" text-anchor="middle" class="t-title">İskelet</text>
-<text x="289.42857142857144" y="250" text-anchor="middle" class="t-file">index.html</text>
-<text x="289.42857142857144" y="267" text-anchor="middle" class="t-desc">topbar · sidebar · #app</text>
-<text x="289.42857142857144" y="281" text-anchor="middle" class="t-desc">token modalı</text>
-<rect x="402.8571428571429" y="186" width="194.85714285714286" height="104" rx="8" fill="#ffffff" stroke="#b4531a" stroke-width="1.8"/>
-<rect x="410.8571428571429" y="194" width="38" height="20" rx="5" fill="#7d4fc4"/>
-<text x="429.8571428571429" y="208" text-anchor="middle" class="t-id">U2</text>
-<text x="500.28571428571433" y="232" text-anchor="middle" class="t-title">API istemcisi</text>
-<text x="500.28571428571433" y="250" text-anchor="middle" class="t-file">api_client.js</text>
-<text x="500.28571428571433" y="267" text-anchor="middle" class="t-desc">token · 401 yakalama</text>
-<text x="500.28571428571433" y="281" text-anchor="middle" class="t-warn">⚠ SSE token URL'de</text>
-<rect x="613.7142857142858" y="186" width="194.85714285714286" height="104" rx="8" fill="#ffffff" stroke="#7d4fc4" stroke-width="1.2"/>
-<rect x="621.7142857142858" y="194" width="38" height="20" rx="5" fill="#7d4fc4"/>
-<text x="640.7142857142858" y="208" text-anchor="middle" class="t-id">U3</text>
-<text x="711.1428571428572" y="232" text-anchor="middle" class="t-title">Uygulama kökü</text>
-<text x="711.1428571428572" y="250" text-anchor="middle" class="t-file">app.js</text>
-<text x="711.1428571428572" y="267" text-anchor="middle" class="t-desc">Vue kökü · ekran geçişi</text>
-<text x="711.1428571428572" y="281" text-anchor="middle" class="t-desc">tema · dil</text>
-<rect x="824.5714285714287" y="186" width="194.85714285714286" height="104" rx="8" fill="#ffffff" stroke="#7d4fc4" stroke-width="1.2"/>
-<rect x="832.5714285714287" y="194" width="38" height="20" rx="5" fill="#7d4fc4"/>
-<text x="851.5714285714287" y="208" text-anchor="middle" class="t-id">U4</text>
-<text x="922.0000000000001" y="232" text-anchor="middle" class="t-title">Dashboard</text>
-<text x="922.0000000000001" y="250" text-anchor="middle" class="t-file">views/dashboard.js</text>
-<text x="922.0000000000001" y="267" text-anchor="middle" class="t-desc">RPS · bellek · FD</text>
-<text x="922.0000000000001" y="281" text-anchor="middle" class="t-desc">çalışma süresi</text>
-<rect x="1035.4285714285716" y="186" width="194.85714285714286" height="104" rx="8" fill="#ffffff" stroke="#7d4fc4" stroke-width="1.2"/>
-<rect x="1043.4285714285716" y="194" width="38" height="20" rx="5" fill="#7d4fc4"/>
-<text x="1062.4285714285716" y="208" text-anchor="middle" class="t-id">U5</text>
-<text x="1132.857142857143" y="232" text-anchor="middle" class="t-title">VHost</text>
-<text x="1132.857142857143" y="250" text-anchor="middle" class="t-file">views/vhosts.js</text>
-<text x="1132.857142857143" y="267" text-anchor="middle" class="t-desc">liste · SSL · düzenle</text>
-<text x="1132.857142857143" y="281" text-anchor="middle" class="t-desc">ikonlu işlemler</text>
-<rect x="1246.2857142857144" y="186" width="194.85714285714286" height="104" rx="8" fill="#ffffff" stroke="#7d4fc4" stroke-width="1.2"/>
-<rect x="1254.2857142857144" y="194" width="38" height="20" rx="5" fill="#7d4fc4"/>
-<text x="1273.2857142857144" y="208" text-anchor="middle" class="t-id">U6</text>
-<text x="1343.7142857142858" y="232" text-anchor="middle" class="t-title">Önbellek / WAF</text>
-<text x="1343.7142857142858" y="250" text-anchor="middle" class="t-file">views/cache_waf.js</text>
-<text x="1343.7142857142858" y="267" text-anchor="middle" class="t-desc">purge (tümü/domain/tag)</text>
-<text x="1343.7142857142858" y="281" text-anchor="middle" class="t-desc">ban listesi · unban</text>
-<rect x="1457.1428571428573" y="186" width="194.85714285714286" height="104" rx="8" fill="#ffffff" stroke="#7d4fc4" stroke-width="1.2"/>
-<rect x="1465.1428571428573" y="194" width="38" height="20" rx="5" fill="#7d4fc4"/>
-<text x="1484.1428571428573" y="208" text-anchor="middle" class="t-id">U7</text>
-<text x="1554.5714285714287" y="232" text-anchor="middle" class="t-title">Loglar</text>
-<text x="1554.5714285714287" y="250" text-anchor="middle" class="t-file">views/logs.js</text>
-<text x="1554.5714285714287" y="267" text-anchor="middle" class="t-desc">son satırlar · canlı akış</text>
-<text x="1554.5714285714287" y="281" text-anchor="middle" class="t-desc">duraklat · ara · temizle</text>
+<text x="278" y="232" text-anchor="middle" class="t-title">İskelet</text>
+<text x="278" y="250" text-anchor="middle" class="t-file">index.html</text>
+<text x="278" y="267" text-anchor="middle" class="t-desc">topbar · sidebar · 16 ekran</text>
+<text x="278" y="281" text-anchor="middle" class="t-desc">embed=1 · token modalı</text>
+
+<rect x="376" y="186" width="172" height="104" rx="8" fill="#ffffff" stroke="#b4531a" stroke-width="1.8"/>
+<rect x="384" y="194" width="38" height="20" rx="5" fill="#7d4fc4"/>
+<text x="403" y="208" text-anchor="middle" class="t-id">U2</text>
+<text x="462" y="232" text-anchor="middle" class="t-title">API istemcisi</text>
+<text x="462" y="250" text-anchor="middle" class="t-file">api_client.js</text>
+<text x="462" y="267" text-anchor="middle" class="t-desc">token · 401 · SSE ticket</text>
+<text x="462" y="281" text-anchor="middle" class="t-warn">⚠ SSE ?token= fix (F0)</text>
+
+<rect x="560" y="186" width="172" height="104" rx="8" fill="#ffffff" stroke="#7d4fc4" stroke-width="1.2"/>
+<rect x="568" y="194" width="38" height="20" rx="5" fill="#7d4fc4"/>
+<text x="587" y="208" text-anchor="middle" class="t-id">U3</text>
+<text x="646" y="232" text-anchor="middle" class="t-title">Uygulama kökü</text>
+<text x="646" y="250" text-anchor="middle" class="t-file">app.js + i18n.js</text>
+<text x="646" y="267" text-anchor="middle" class="t-desc">Vue · rol/scope geçişi</text>
+<text x="646" y="281" text-anchor="middle" class="t-desc">tema · sıfır inline CSS</text>
+
+<rect x="744" y="186" width="218" height="104" rx="8" fill="#ffffff" stroke="#7d4fc4" stroke-width="1.2"/>
+<rect x="752" y="194" width="38" height="20" rx="5" fill="#7d4fc4"/>
+<text x="771" y="208" text-anchor="middle" class="t-id">U4</text>
+<text x="853" y="232" text-anchor="middle" class="t-title">Dashboard &amp; lvetop</text>
+<text x="853" y="250" text-anchor="middle" class="t-file">dashboard + livestats.js</text>
+<text x="853" y="267" text-anchor="middle" class="t-desc">RPS · bellek · lvetop · dbtop</text>
+<text x="853" y="281" text-anchor="middle" class="t-desc">+ 508/OOM/karantina özeti</text>
+
+<rect x="974" y="186" width="218" height="104" rx="8" fill="#ffffff" stroke="#7d4fc4" stroke-width="1.2"/>
+<rect x="982" y="194" width="38" height="20" rx="5" fill="#7d4fc4"/>
+<text x="1001" y="208" text-anchor="middle" class="t-id">U5</text>
+<text x="1083" y="232" text-anchor="middle" class="t-title">VHost &amp; Ayarlar</text>
+<text x="1083" y="250" text-anchor="middle" class="t-file">vhosts + server_config.js</text>
+<text x="1083" y="267" text-anchor="middle" class="t-desc">7./8. sekme: LVE · Egress · DB</text>
+<text x="1083" y="281" text-anchor="middle" class="t-desc">[sandbox] · Config Rollback</text>
+
+<rect x="1204" y="186" width="218" height="104" rx="8" fill="#ffffff" stroke="#7d4fc4" stroke-width="1.2"/>
+<rect x="1212" y="194" width="38" height="20" rx="5" fill="#7d4fc4"/>
+<text x="1231" y="208" text-anchor="middle" class="t-id">U6</text>
+<text x="1313" y="232" text-anchor="middle" class="t-title">LSCache &amp; WP Toplu</text>
+<text x="1313" y="250" text-anchor="middle" class="t-file">cache_waf.js</text>
+<text x="1313" y="267" text-anchor="middle" class="t-desc">purge · WP keşif · İzole Redis</text>
+<text x="1313" y="281" text-anchor="middle" class="t-desc">ban listesi · unban</text>
+
+<rect x="1434" y="186" width="218" height="104" rx="8" fill="#ffffff" stroke="#7d4fc4" stroke-width="1.2"/>
+<rect x="1442" y="194" width="38" height="20" rx="5" fill="#7d4fc4"/>
+<text x="1461" y="208" text-anchor="middle" class="t-id">U7</text>
+<text x="1543" y="232" text-anchor="middle" class="t-title">Loglar &amp; Bildirimler</text>
+<text x="1543" y="250" text-anchor="middle" class="t-file">logs + settings.js</text>
+<text x="1543" y="267" text-anchor="middle" class="t-desc">canlı akış · token/rol yönetimi</text>
+<text x="1543" y="281" text-anchor="middle" class="t-desc">Webhook · Telegram · Mail</text>
+
+<!-- WebAdmin Satır 2: Kurumsal Yeni Ekranlar (U8-U13) -->
+<rect x="56" y="302" width="120" height="104" rx="8" fill="#e6f4f4" stroke="#1f7a8c" stroke-width="1.4" stroke-dasharray="5 3"/>
+<text x="116" y="330" text-anchor="middle" class="t-title">Kurumsal Yüzler</text>
+<text x="116" y="348" text-anchor="middle" class="t-yeni-i">YENİ 6 EKRAN</text>
+<text x="116" y="366" text-anchor="middle" class="t-desc">Admin + Müşteri</text>
+<text x="116" y="382" text-anchor="middle" class="t-desc">scope=tenant</text>
+
+<rect x="192" y="302" width="230" height="104" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="200" y="310" width="38" height="20" rx="5" fill="#1f7a8c"/>
+<text x="219" y="324" text-anchor="middle" class="t-id">U8</text>
+<rect x="362" y="310" width="52" height="18" rx="4" fill="#e6f4f4" stroke="#1f7a8c"/>
+<text x="388" y="323" text-anchor="middle" class="t-yeni-i">YENİ·F1</text>
+<text x="307" y="348" text-anchor="middle" class="t-title">İzolasyon &amp; LVE</text>
+<text x="307" y="366" text-anchor="middle" class="t-file">views/isolation.js</text>
+<text x="307" y="383" text-anchor="middle" class="t-desc">LVE · TSDB (15dk-30g) · sysctl</text>
+<text x="307" y="397" text-anchor="middle" class="t-desc">CageFS · CLI beyaz liste</text>
+
+<rect x="438" y="302" width="230" height="104" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="446" y="310" width="38" height="20" rx="5" fill="#1f7a8c"/>
+<text x="465" y="324" text-anchor="middle" class="t-id">U9</text>
+<rect x="608" y="310" width="52" height="18" rx="4" fill="#e6f4f4" stroke="#1f7a8c"/>
+<text x="634" y="323" text-anchor="middle" class="t-yeni-i">YENİ·F2</text>
+<text x="553" y="348" text-anchor="middle" class="t-title">PHP &amp; App Selector</text>
+<text x="553" y="366" text-anchor="middle" class="t-file">views/php_apps.js</text>
+<text x="553" y="383" text-anchor="middle" class="t-desc">lsphp/FPM · Uzantı · php.ini</text>
+<text x="553" y="397" text-anchor="middle" class="t-desc">Node.js · Python · Ruby App</text>
+
+<rect x="684" y="302" width="230" height="104" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="692" y="310" width="38" height="20" rx="5" fill="#1f7a8c"/>
+<text x="711" y="324" text-anchor="middle" class="t-id">U10</text>
+<rect x="854" y="310" width="52" height="18" rx="4" fill="#e6f4f4" stroke="#1f7a8c"/>
+<text x="880" y="323" text-anchor="middle" class="t-yeni-i">YENİ·F3</text>
+<text x="799" y="348" text-anchor="middle" class="t-title">SSL / ACME Merkezi</text>
+<text x="799" y="366" text-anchor="middle" class="t-file">views/ssl_acme.js</text>
+<text x="799" y="383" text-anchor="middle" class="t-desc">ACME yenileme · özel cert</text>
+<text x="799" y="397" text-anchor="middle" class="t-desc">HSTS · TLS 1.3 sağlık</text>
+
+<rect x="930" y="302" width="230" height="104" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="938" y="310" width="38" height="20" rx="5" fill="#1f7a8c"/>
+<text x="957" y="324" text-anchor="middle" class="t-id">U11</text>
+<rect x="1100" y="310" width="52" height="18" rx="4" fill="#e6f4f4" stroke="#1f7a8c"/>
+<text x="1126" y="323" text-anchor="middle" class="t-yeni-i">YENİ·F2</text>
+<text x="1045" y="348" text-anchor="middle" class="t-title">DB Governor</text>
+<text x="1045" y="366" text-anchor="middle" class="t-file">views/db_governor.js</text>
+<text x="1045" y="383" text-anchor="middle" class="t-desc">ProxySQL · 4-pencere · dbtop</text>
+<text x="1045" y="397" text-anchor="middle" class="t-desc">KILL QUERY · VIP Podman</text>
+
+<rect x="1176" y="302" width="230" height="104" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="1184" y="310" width="38" height="20" rx="5" fill="#1f7a8c"/>
+<text x="1203" y="324" text-anchor="middle" class="t-id">U12</text>
+<rect x="1346" y="310" width="52" height="18" rx="4" fill="#e6f4f4" stroke="#1f7a8c"/>
+<text x="1372" y="323" text-anchor="middle" class="t-yeni-i">YENİ·F3</text>
+<text x="1291" y="348" text-anchor="middle" class="t-title">Malware, WAF &amp; Egress</text>
+<text x="1291" y="366" text-anchor="middle" class="t-file">views/security_center.js</text>
+<text x="1291" y="383" text-anchor="middle" class="t-desc">Karantina · GeoIP · Under-Attack</text>
+<text x="1291" y="397" text-anchor="middle" class="t-desc">Snuffleupagus · eBPF SSE</text>
+
+<rect x="1422" y="302" width="230" height="104" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="1430" y="310" width="38" height="20" rx="5" fill="#1f7a8c"/>
+<text x="1449" y="324" text-anchor="middle" class="t-id">U13</text>
+<rect x="1592" y="310" width="52" height="18" rx="4" fill="#e6f4f4" stroke="#1f7a8c"/>
+<text x="1618" y="323" text-anchor="middle" class="t-yeni-i">YENİ·F4</text>
+<text x="1537" y="348" text-anchor="middle" class="t-title">Paneller, Küme &amp; Onarım</text>
+<text x="1537" y="366" text-anchor="middle" class="t-file">views/panels_cluster.js</text>
+<text x="1537" y="383" text-anchor="middle" class="t-desc">PanelDetector · Resync · SSO</text>
+<text x="1537" y="397" text-anchor="middle" class="t-desc">Redis Cluster · Self-Healing</text>
+
 <line x1="176" y1="238" x2="191" y2="238" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<line x1="386.8571428571429" y1="238" x2="401.8571428571429" y2="238" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<line x1="597.7142857142858" y1="238" x2="612.7142857142858" y2="238" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<line x1="808.5714285714287" y1="238" x2="823.5714285714287" y2="238" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<rect x="30" y="374" width="1640" height="194" rx="12" fill="#fdf1e1" stroke="#d9822b" stroke-width="1.5"/>
-<rect x="30" y="374" width="8" height="194" rx="4" fill="#d9822b"/>
-<rect x="56" y="430" width="120" height="104" rx="8" fill="#f1f3f7" stroke="#7b8498" stroke-width="1.2"/>
-<text x="116" y="464" text-anchor="middle" class="t-title">ZPanel (Go)</text>
-<text x="116" y="486" text-anchor="middle" class="t-file">zpanel-tam</text>
-<text x="116" y="504" text-anchor="middle" class="t-desc">vhost TOML yazar</text>
-<rect x="192" y="430" width="279.2" height="104" rx="8" fill="#ffffff" stroke="#d9822b" stroke-width="1.2" stroke-dasharray="6 4"/>
-<rect x="200" y="438" width="38" height="20" rx="5" fill="#d9822b"/>
-<text x="219" y="452" text-anchor="middle" class="t-id">B3</text>
-<rect x="419.2" y="438" width="44" height="18" rx="4" fill="#fff4e8" stroke="#d9822b"/>
-<text x="441.2" y="451" text-anchor="middle" class="t-yeni">KISMİ</text>
-<text x="331.6" y="476" text-anchor="middle" class="t-title">Go istemci paketi</text>
-<text x="331.6" y="494" text-anchor="middle" class="t-file">go/zmaxbridge/</text>
-<text x="331.6" y="511" text-anchor="middle" class="t-desc">Unix soket · zaman aşımı 5 sn</text>
-<text x="331.6" y="525" text-anchor="middle" class="t-desc">tipli hata (kesici/Events yok)</text>
-<rect x="487.2" y="430" width="279.2" height="104" rx="8" fill="#ffffff" stroke="#d9822b" stroke-width="1.2" stroke-dasharray="6 4"/>
-<rect x="495.2" y="438" width="38" height="20" rx="5" fill="#d9822b"/>
-<text x="514.2" y="452" text-anchor="middle" class="t-id">B1</text>
-<rect x="714.4" y="438" width="44" height="18" rx="4" fill="#fff4e8" stroke="#d9822b"/>
-<text x="736.4" y="451" text-anchor="middle" class="t-yeni">KISMİ</text>
-<text x="626.8" y="476" text-anchor="middle" class="t-title">Sözleşme</text>
-<text x="626.8" y="494" text-anchor="middle" class="t-file">go/contract/</text>
-<text x="626.8" y="511" text-anchor="middle" class="t-desc">openapi.yaml · TOML şeması</text>
-<text x="626.8" y="525" text-anchor="middle" class="t-desc">contract_version (golden yok)</text>
-<rect x="782.4" y="430" width="279.2" height="104" rx="8" fill="#ffffff" stroke="#d9822b" stroke-width="1.2"/>
-<rect x="790.4" y="438" width="38" height="20" rx="5" fill="#d9822b"/>
-<text x="809.4" y="452" text-anchor="middle" class="t-id">B2</text>
-<text x="922" y="476" text-anchor="middle" class="t-title">Rust uç noktaları</text>
-<text x="922" y="494" text-anchor="middle" class="t-file">api/bridge.rs</text>
-<text x="922" y="511" text-anchor="middle" class="t-desc">version · config/validate</text>
-<text x="922" y="525" text-anchor="middle" class="t-desc">reload generation · events SSE</text>
-<rect x="1077.6" y="430" width="279.2" height="104" rx="8" fill="#ffffff" stroke="#d9822b" stroke-width="1.2" stroke-dasharray="6 4"/>
-<rect x="1085.6" y="438" width="38" height="20" rx="5" fill="#d9822b"/>
-<text x="1104.6" y="452" text-anchor="middle" class="t-id">B4</text>
-<rect x="1304.8" y="438" width="44" height="18" rx="4" fill="#fff4e8" stroke="#d9822b"/>
-<text x="1326.8" y="451" text-anchor="middle" class="t-yeni">KISMİ</text>
-<text x="1217.1999999999998" y="476" text-anchor="middle" class="t-title">Dosya sözleşmesi</text>
-<text x="1217.1999999999998" y="494" text-anchor="middle" class="t-file">go/lifecycle/writer.go</text>
-<text x="1217.1999999999998" y="511" text-anchor="middle" class="t-desc">atomik yazma · Go .lock</text>
-<text x="1217.1999999999998" y="525" text-anchor="middle" class="t-desc">Rust API .lock yok</text>
-<rect x="1372.8" y="430" width="279.2" height="104" rx="8" fill="#ffffff" stroke="#d9822b" stroke-width="1.2" stroke-dasharray="6 4"/>
-<rect x="1380.8" y="438" width="38" height="20" rx="5" fill="#d9822b"/>
-<text x="1399.8" y="452" text-anchor="middle" class="t-id">B5</text>
-<rect x="1600" y="438" width="44" height="18" rx="4" fill="#fff4e8" stroke="#d9822b"/>
-<text x="1622" y="451" text-anchor="middle" class="t-yeni">KISMİ</text>
-<text x="1512.3999999999999" y="476" text-anchor="middle" class="t-title">Yaşam döngüsü</text>
-<text x="1512.3999999999999" y="494" text-anchor="middle" class="t-file">go/lifecycle/</text>
-<text x="1512.3999999999999" y="511" text-anchor="middle" class="t-desc">Validate → yaz → Reload</text>
-<text x="1512.3999999999999" y="525" text-anchor="middle" class="t-desc">geri alma · sürüm denetimi</text>
-<line x1="176" y1="482" x2="191" y2="482" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<line x1="487.2" y1="482" x2="472.2" y2="482" stroke="#b4531a" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#okd)"/>
-<line x1="766.4" y1="482" x2="781.4" y2="482" stroke="#b4531a" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#okd)"/>
-<line x1="1061.6" y1="482" x2="1076.6" y2="482" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<rect x="1042.6999999999998" y="466" width="52.8" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="1069.1" y="476" text-anchor="middle" class="t-lbl">validate</text>
-<line x1="1356.8" y1="482" x2="1371.8" y2="482" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<rect x="30" y="660" width="1640" height="194" rx="12" fill="#e5f5ea" stroke="#2f9a58" stroke-width="1.5"/>
-<rect x="30" y="660" width="8" height="194" rx="4" fill="#2f9a58"/>
-<rect x="513" y="708" width="654" height="120" rx="9" fill="none" stroke="#2f9a58" stroke-width="1.2" stroke-dasharray="5 4"/>
-<text x="1159" y="704" text-anchor="end" class="t-grp" fill="#2f9a58">rotalar</text>
-<rect x="56" y="716" width="120" height="104" rx="8" fill="#f1f3f7" stroke="#7b8498" stroke-width="1.2"/>
-<text x="116" y="750" text-anchor="middle" class="t-title">zPanel / CLI</text>
-<text x="116" y="772" text-anchor="middle" class="t-file">Port 19486</text>
-<text x="116" y="790" text-anchor="middle" class="t-desc">Unix soket</text>
-<rect x="192" y="716" width="148" height="104" rx="8" fill="#ffffff" stroke="#2f9a58" stroke-width="1.2"/>
-<rect x="200" y="724" width="38" height="20" rx="5" fill="#2f9a58"/>
-<text x="219" y="738" text-anchor="middle" class="t-id">A1</text>
-<text x="266" y="762" text-anchor="middle" class="t-title">Kimlik / yetki</text>
-<text x="266" y="780" text-anchor="middle" class="t-file">auth.rs</text>
-<text x="266" y="797" text-anchor="middle" class="t-desc">Bearer · X-ZMax-Token</text>
-<text x="266" y="811" text-anchor="middle" class="t-desc">iki rol · boş token kapalı</text>
-<rect x="356" y="716" width="148" height="104" rx="8" fill="#ffffff" stroke="#2f9a58" stroke-width="1.2"/>
-<rect x="364" y="724" width="38" height="20" rx="5" fill="#2f9a58"/>
-<text x="383" y="738" text-anchor="middle" class="t-id">A2</text>
-<text x="430" y="762" text-anchor="middle" class="t-title">Koruma</text>
-<text x="430" y="780" text-anchor="middle" class="t-file">guard.rs</text>
-<text x="430" y="797" text-anchor="middle" class="t-desc">rate limit · 5×401 banı</text>
-<text x="430" y="811" text-anchor="middle" class="t-desc">girdi · CORS</text>
-<rect x="520" y="716" width="148" height="104" rx="8" fill="#ffffff" stroke="#b4531a" stroke-width="1.8"/>
-<rect x="528" y="724" width="38" height="20" rx="5" fill="#2f9a58"/>
-<text x="547" y="738" text-anchor="middle" class="t-id">A3</text>
-<text x="594" y="762" text-anchor="middle" class="t-title">Sistem</text>
-<text x="594" y="780" text-anchor="middle" class="t-file">routes/system.rs</text>
-<text x="594" y="797" text-anchor="middle" class="t-desc">status · metrics · reload</text>
-<text x="594" y="811" text-anchor="middle" class="t-warn">⚠ health kimliksiz</text>
-<rect x="684" y="716" width="148" height="104" rx="8" fill="#ffffff" stroke="#2f9a58" stroke-width="1.2"/>
-<rect x="692" y="724" width="38" height="20" rx="5" fill="#2f9a58"/>
-<text x="711" y="738" text-anchor="middle" class="t-id">A4</text>
-<text x="758" y="762" text-anchor="middle" class="t-title">VHost</text>
-<text x="758" y="780" text-anchor="middle" class="t-file">routes/vhosts.rs</text>
-<text x="758" y="797" text-anchor="middle" class="t-desc">GET · POST · PUT · DELETE</text>
-<text x="758" y="811" text-anchor="middle" class="t-desc">/api/v1/vhosts</text>
-<rect x="848" y="716" width="148" height="104" rx="8" fill="#ffffff" stroke="#2f9a58" stroke-width="1.2"/>
-<rect x="856" y="724" width="38" height="20" rx="5" fill="#2f9a58"/>
-<text x="875" y="738" text-anchor="middle" class="t-id">A5</text>
-<text x="922" y="762" text-anchor="middle" class="t-title">Ban / önbellek</text>
-<text x="922" y="780" text-anchor="middle" class="t-file">security_cache.rs</text>
-<text x="922" y="797" text-anchor="middle" class="t-desc">bans · unban</text>
-<text x="922" y="811" text-anchor="middle" class="t-desc">purge: domain · tag · tümü</text>
-<rect x="1012" y="716" width="148" height="104" rx="8" fill="#ffffff" stroke="#2f9a58" stroke-width="1.2"/>
-<rect x="1020" y="724" width="38" height="20" rx="5" fill="#2f9a58"/>
-<text x="1039" y="738" text-anchor="middle" class="t-id">A6</text>
-<text x="1086" y="762" text-anchor="middle" class="t-title">Loglar</text>
-<text x="1086" y="780" text-anchor="middle" class="t-file">routes/logs.rs</text>
-<text x="1086" y="797" text-anchor="middle" class="t-desc">tail · logs/reopen</text>
-<text x="1086" y="811" text-anchor="middle" class="t-desc">canlı akış SSE (logs/stream)</text>
-<rect x="1176" y="716" width="148" height="104" rx="8" fill="#ffffff" stroke="#2f9a58" stroke-width="1.2"/>
-<rect x="1184" y="724" width="38" height="20" rx="5" fill="#2f9a58"/>
-<text x="1203" y="738" text-anchor="middle" class="t-id">A8</text>
-<text x="1250" y="762" text-anchor="middle" class="t-title">Servisler</text>
-<text x="1250" y="780" text-anchor="middle" class="t-file">services/</text>
-<text x="1250" y="797" text-anchor="middle" class="t-desc">vhost · cache · security</text>
-<text x="1250" y="811" text-anchor="middle" class="t-desc">config servisleri</text>
-<rect x="1340" y="716" width="148" height="104" rx="8" fill="#ffffff" stroke="#2f9a58" stroke-width="1.2"/>
-<rect x="1348" y="724" width="38" height="20" rx="5" fill="#2f9a58"/>
-<text x="1367" y="738" text-anchor="middle" class="t-id">A9</text>
-<text x="1414" y="762" text-anchor="middle" class="t-title">Denetim</text>
-<text x="1414" y="780" text-anchor="middle" class="t-file">audit.rs</text>
-<text x="1414" y="797" text-anchor="middle" class="t-desc">yazma işlemi kaydı</text>
-<text x="1414" y="811" text-anchor="middle" class="t-desc">logs/audit.log</text>
-<rect x="1504" y="716" width="148" height="104" rx="8" fill="#ffffff" stroke="#2f9a58" stroke-width="1.2"/>
-<rect x="1512" y="724" width="38" height="20" rx="5" fill="#2f9a58"/>
-<text x="1531" y="738" text-anchor="middle" class="t-id">A7</text>
-<text x="1578" y="762" text-anchor="middle" class="t-title">Arayüz dosyası</text>
-<text x="1578" y="780" text-anchor="middle" class="t-file">admin_static.rs</text>
-<text x="1578" y="797" text-anchor="middle" class="t-desc">index.html · css · js</text>
-<text x="1578" y="811" text-anchor="middle" class="t-desc">kimliksiz statik</text>
-<line x1="176" y1="768" x2="191" y2="768" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<line x1="340" y1="768" x2="355" y2="768" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<line x1="504" y1="768" x2="519" y2="768" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<line x1="1160" y1="768" x2="1175" y2="768" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<line x1="1324" y1="768" x2="1339" y2="768" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<rect x="30" y="974" width="1640" height="252" rx="12" fill="#eceef2" stroke="#4b5568" stroke-width="1.5"/>
-<rect x="30" y="974" width="8" height="252" rx="4" fill="#4b5568"/>
-<rect x="56" y="1030" width="193.71428571428572" height="104" rx="8" fill="#ffffff" stroke="#4b5568" stroke-width="1.2"/>
-<rect x="64" y="1038" width="38" height="20" rx="5" fill="#4b5568"/>
-<text x="83" y="1052" text-anchor="middle" class="t-id">K1</text>
-<text x="152.85714285714286" y="1076" text-anchor="middle" class="t-title">Boot / sinyal</text>
-<text x="152.85714285714286" y="1094" text-anchor="middle" class="t-file">core/boot.rs · signals.rs</text>
-<text x="152.85714285714286" y="1111" text-anchor="middle" class="t-desc">CLI · dinleyici kurma</text>
-<text x="152.85714285714286" y="1125" text-anchor="middle" class="t-desc">SIGHUP · SIGUSR1 (kopya)</text>
-<rect x="289.7142857142857" y="1030" width="193.71428571428572" height="104" rx="8" fill="#ffffff" stroke="#4b5568" stroke-width="1.2"/>
-<rect x="297.7142857142857" y="1038" width="38" height="20" rx="5" fill="#4b5568"/>
-<text x="316.7142857142857" y="1052" text-anchor="middle" class="t-id">K2</text>
-<text x="386.57142857142856" y="1076" text-anchor="middle" class="t-title">Ortak durum</text>
-<text x="386.57142857142856" y="1094" text-anchor="middle" class="t-file">core/state.rs</text>
-<text x="386.57142857142856" y="1111" text-anchor="middle" class="t-desc">ServerState · RuntimeState</text>
-<text x="386.57142857142856" y="1125" text-anchor="middle" class="t-desc">ServerStats · atomik sayaç</text>
-<rect x="523.4285714285714" y="1030" width="193.71428571428572" height="104" rx="8" fill="#ffffff" stroke="#4b5568" stroke-width="1.2"/>
-<rect x="531.4285714285714" y="1038" width="38" height="20" rx="5" fill="#4b5568"/>
-<text x="550.4285714285714" y="1052" text-anchor="middle" class="t-id">K3</text>
-<text x="620.2857142857143" y="1076" text-anchor="middle" class="t-title">Yapılandırma</text>
-<text x="620.2857142857143" y="1094" text-anchor="middle" class="t-file">config/</text>
-<text x="620.2857142857143" y="1111" text-anchor="middle" class="t-desc">zmax.toml · vhost TOML</text>
-<text x="620.2857142857143" y="1125" text-anchor="middle" class="t-desc">doğrula → uygula → geri al</text>
-<rect x="757.1428571428571" y="1030" width="193.71428571428572" height="104" rx="8" fill="#ffffff" stroke="#4b5568" stroke-width="1.2"/>
-<rect x="765.1428571428571" y="1038" width="38" height="20" rx="5" fill="#4b5568"/>
-<text x="784.1428571428571" y="1052" text-anchor="middle" class="t-id">K4</text>
-<text x="854" y="1076" text-anchor="middle" class="t-title">Modüller</text>
-<text x="854" y="1094" text-anchor="middle" class="t-file">modules/</text>
-<text x="854" y="1111" text-anchor="middle" class="t-desc">18 adet mod_*.toml</text>
-<text x="854" y="1125" text-anchor="middle" class="t-desc">CompiledPolicies</text>
-<rect x="990.8571428571429" y="1030" width="193.71428571428572" height="104" rx="8" fill="#ffffff" stroke="#4b5568" stroke-width="1.2"/>
-<rect x="998.8571428571429" y="1038" width="38" height="20" rx="5" fill="#4b5568"/>
-<text x="1017.8571428571429" y="1052" text-anchor="middle" class="t-id">K5</text>
-<text x="1087.7142857142858" y="1076" text-anchor="middle" class="t-title">Logger</text>
-<text x="1087.7142857142858" y="1094" text-anchor="middle" class="t-file">logger/</text>
-<text x="1087.7142857142858" y="1111" text-anchor="middle" class="t-desc">AsyncLogManager · rotasyon</text>
-<text x="1087.7142857142858" y="1125" text-anchor="middle" class="t-desc">NCSA · JSON · tail</text>
-<rect x="1224.5714285714287" y="1030" width="193.71428571428572" height="104" rx="8" fill="#ffffff" stroke="#4b5568" stroke-width="1.2" stroke-dasharray="6 4"/>
-<rect x="1232.5714285714287" y="1038" width="38" height="20" rx="5" fill="#4b5568"/>
-<text x="1251.5714285714287" y="1052" text-anchor="middle" class="t-id">K6</text>
-<rect x="1366.2857142857144" y="1038" width="44" height="18" rx="4" fill="#fff4e8" stroke="#d9822b"/>
-<text x="1388.2857142857144" y="1051" text-anchor="middle" class="t-yeni">KISMİ</text>
-<text x="1321.4285714285716" y="1076" text-anchor="middle" class="t-title">Arka plan görevleri</text>
-<text x="1321.4285714285716" y="1094" text-anchor="middle" class="t-file">core/tasks.rs</text>
-<text x="1321.4285714285716" y="1111" text-anchor="middle" class="t-desc">bakım döngüsü (çağrılmıyor)</text>
-<text x="1321.4285714285716" y="1125" text-anchor="middle" class="t-desc">TLS yenileme: boot + reload</text>
-<rect x="1458.2857142857144" y="1030" width="193.71428571428572" height="104" rx="8" fill="#ffffff" stroke="#4b5568" stroke-width="1.2"/>
-<rect x="1466.2857142857144" y="1038" width="38" height="20" rx="5" fill="#4b5568"/>
-<text x="1485.2857142857144" y="1052" text-anchor="middle" class="t-id">K7</text>
-<text x="1555.1428571428573" y="1076" text-anchor="middle" class="t-title">Redis (opsiyonel)</text>
-<text x="1555.1428571428573" y="1094" text-anchor="middle" class="t-file">redis/</text>
-<text x="1555.1428571428573" y="1111" text-anchor="middle" class="t-desc">yayın + abone (events.rs)</text>
-<text x="1555.1428571428573" y="1125" text-anchor="middle" class="t-desc">UnbanIp · ReloadConfig yayında</text>
-<line x1="523.4285714285714" y1="1082" x2="484.42857142857144" y2="1082" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<line x1="717.1428571428571" y1="1082" x2="756.1428571428571" y2="1082" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<path d="M158.85714285714286 1134 V1146 H614.2857142857143 V1135" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<path d="M848 1134 V1156 H392.57142857142856 V1135" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<path d="M626.2857142857143 1134 V1166 H1549.1428571428573 V1135" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<path d="M1315.4285714285716 1134 V1176 H392.57142857142856 V1135" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<rect x="30" y="1290" width="1640" height="258" rx="12" fill="#e8f0fe" stroke="#3b6fd4" stroke-width="1.5"/>
-<rect x="30" y="1290" width="8" height="258" rx="4" fill="#3b6fd4"/>
-<rect x="56" y="1346" width="120" height="104" rx="8" fill="#f1f3f7" stroke="#7b8498" stroke-width="1.2"/>
-<text x="116" y="1380" text-anchor="middle" class="t-title">Web trafiği</text>
-<text x="116" y="1402" text-anchor="middle" class="t-file">Port 80 / 443</text>
-<text x="116" y="1420" text-anchor="middle" class="t-desc">HTTP · HTTPS · H2</text>
-<rect x="210" y="1346" width="150.5" height="104" rx="8" fill="#ffffff" stroke="#3b6fd4" stroke-width="1.2"/>
-<rect x="218" y="1354" width="38" height="20" rx="5" fill="#3b6fd4"/>
-<text x="237" y="1368" text-anchor="middle" class="t-id">L1</text>
-<text x="285.25" y="1392" text-anchor="middle" class="t-title">Bağlantı</text>
-<text x="285.25" y="1410" text-anchor="middle" class="t-file">l1_connection.rs</text>
-<text x="285.25" y="1427" text-anchor="middle" class="t-desc">TCP kabul · SO_REUSEPORT</text>
-<text x="285.25" y="1441" text-anchor="middle" class="t-desc">+L1a ek dinleyici/proxy</text>
-<rect x="394.5" y="1346" width="150.5" height="104" rx="8" fill="#ffffff" stroke="#3b6fd4" stroke-width="1.2"/>
-<rect x="402.5" y="1354" width="38" height="20" rx="5" fill="#3b6fd4"/>
-<text x="421.5" y="1368" text-anchor="middle" class="t-id">L2</text>
-<text x="469.75" y="1392" text-anchor="middle" class="t-title">Protokol / TLS</text>
-<text x="469.75" y="1410" text-anchor="middle" class="t-file">l2_protocol.rs · h2.rs</text>
-<text x="469.75" y="1427" text-anchor="middle" class="t-desc">TLS · ALPN · H2 · Host · 413</text>
-<text x="469.75" y="1441" text-anchor="middle" class="t-desc">+L2a h2-kapalı vhost 421</text>
-<rect x="579" y="1346" width="150.5" height="104" rx="8" fill="#ffffff" stroke="#3b6fd4" stroke-width="1.2"/>
-<rect x="587" y="1354" width="38" height="20" rx="5" fill="#3b6fd4"/>
-<text x="606" y="1368" text-anchor="middle" class="t-id">L3</text>
-<text x="654.25" y="1392" text-anchor="middle" class="t-title">Gerçek IP</text>
-<text x="654.25" y="1410" text-anchor="middle" class="t-file">l3_realip.rs</text>
-<text x="654.25" y="1427" text-anchor="middle" class="t-desc">resolve_real_ip</text>
-<text x="654.25" y="1441" text-anchor="middle" class="t-desc">trusted_proxies · recursive</text>
-<rect x="763.5" y="1346" width="150.5" height="104" rx="8" fill="#ffffff" stroke="#3b6fd4" stroke-width="1.2"/>
-<rect x="771.5" y="1354" width="38" height="20" rx="5" fill="#3b6fd4"/>
-<text x="790.5" y="1368" text-anchor="middle" class="t-id">L4</text>
-<text x="838.75" y="1392" text-anchor="middle" class="t-title">Güvenlik</text>
-<text x="838.75" y="1410" text-anchor="middle" class="t-file">l4_security.rs</text>
-<text x="838.75" y="1427" text-anchor="middle" class="t-desc">ban · ACL · WAF · WP</text>
-<text x="838.75" y="1441" text-anchor="middle" class="t-desc">+L4a Basic Auth</text>
-<rect x="948" y="1346" width="150.5" height="104" rx="8" fill="#ffffff" stroke="#3b6fd4" stroke-width="1.2"/>
-<rect x="956" y="1354" width="38" height="20" rx="5" fill="#3b6fd4"/>
-<text x="975" y="1368" text-anchor="middle" class="t-id">L5</text>
-<text x="1023.25" y="1392" text-anchor="middle" class="t-title">Yönlendirme</text>
-<text x="1023.25" y="1410" text-anchor="middle" class="t-file">l5_router.rs</text>
-<text x="1023.25" y="1427" text-anchor="middle" class="t-desc">vhost → force_https → ACME</text>
-<text x="1023.25" y="1441" text-anchor="middle" class="t-desc">proxy · rewrite · hotlink</text>
-<rect x="1132.5" y="1346" width="150.5" height="104" rx="8" fill="#ffffff" stroke="#3b6fd4" stroke-width="1.2"/>
-<rect x="1140.5" y="1354" width="38" height="20" rx="5" fill="#3b6fd4"/>
-<text x="1159.5" y="1368" text-anchor="middle" class="t-id">L6</text>
-<text x="1207.75" y="1392" text-anchor="middle" class="t-title">Önbellek</text>
-<text x="1207.75" y="1410" text-anchor="middle" class="t-file">l6_cache.rs</text>
-<text x="1207.75" y="1427" text-anchor="middle" class="t-desc">Fresh · Stale (SWR) · Miss</text>
-<text x="1207.75" y="1441" text-anchor="middle" class="t-desc">vary · stampede · purge</text>
-<rect x="1317" y="1346" width="150.5" height="104" rx="8" fill="#ffffff" stroke="#3b6fd4" stroke-width="1.2"/>
-<rect x="1325" y="1354" width="38" height="20" rx="5" fill="#3b6fd4"/>
-<text x="1344" y="1368" text-anchor="middle" class="t-id">L7</text>
-<text x="1392.25" y="1392" text-anchor="middle" class="t-title">İşleyiciler</text>
-<text x="1392.25" y="1410" text-anchor="middle" class="t-file">l7_handlers/</text>
-<text x="1392.25" y="1427" text-anchor="middle" class="t-desc">fastcgi · static_files</text>
-<text x="1392.25" y="1441" text-anchor="middle" class="t-desc">proxy · upstream havuzu</text>
-<rect x="1501.5" y="1346" width="150.5" height="104" rx="8" fill="#ffffff" stroke="#3b6fd4" stroke-width="1.2"/>
-<rect x="1509.5" y="1354" width="38" height="20" rx="5" fill="#3b6fd4"/>
-<text x="1528.5" y="1368" text-anchor="middle" class="t-id">L8</text>
-<text x="1576.75" y="1392" text-anchor="middle" class="t-title">Yanıt</text>
-<text x="1576.75" y="1410" text-anchor="middle" class="t-file">l8_response.rs</text>
-<text x="1576.75" y="1427" text-anchor="middle" class="t-desc">sıkıştırma · HSTS/CSP</text>
-<text x="1576.75" y="1441" text-anchor="middle" class="t-desc">hata sayfası · log bildirimi</text>
-<line x1="176" y1="1398" x2="209" y2="1398" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<line x1="360.5" y1="1398" x2="393.5" y2="1398" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<line x1="545" y1="1398" x2="578" y2="1398" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<line x1="729.5" y1="1398" x2="762.5" y2="1398" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<line x1="914" y1="1398" x2="947" y2="1398" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<line x1="1098.5" y1="1398" x2="1131.5" y2="1398" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<line x1="1283" y1="1398" x2="1316" y2="1398" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<rect x="1284.3" y="1382" width="30.4" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="1299.5" y="1392" text-anchor="middle" class="t-lbl">Miss</text>
-<line x1="1467.5" y1="1398" x2="1500.5" y2="1398" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
-<path d="M1213.75 1450 V1464 H1570.75 V1451" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<rect x="1365.85" y="1451" width="52.8" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="1392.25" y="1461" text-anchor="middle" class="t-lbl">Hit → L8</text>
-<path d="M1029.25 1450 V1482 H1386.25 V1451" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<rect x="1114.15" y="1469" width="187.2" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="1207.75" y="1479" text-anchor="middle" class="t-lbl">hedef: statik · PHP · proxy → L7</text>
-<path d="M844.75 1450 V1500 H1570.75 V1451" fill="none" stroke="#b4531a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#okd)"/>
-<rect x="1153.35" y="1487" width="108.8" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="1207.75" y="1497" text-anchor="middle" class="t-lbl">engel 403/429 → L8</text>
-<path d="M475.75 1450 V1518 H1570.75 V1451" fill="none" stroke="#b4531a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#okd)"/>
-<rect x="960.45" y="1505" width="125.6" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="1023.25" y="1515" text-anchor="middle" class="t-lbl">hata 400/413/421 → L8</text>
-<rect x="30" y="1578" width="1640" height="154" rx="12" fill="#f6f6f3" stroke="#9a9a8c" stroke-width="1.5"/>
-<rect x="30" y="1578" width="8" height="154" rx="4" fill="#9a9a8c"/>
-<rect x="56" y="1634" width="120" height="64" rx="8" fill="#f1f3f7" stroke="#7b8498" stroke-width="1.2"/>
-<text x="116" y="1654" text-anchor="middle" class="t-title">diğer</text>
-<text x="116" y="1672" text-anchor="middle" class="t-file">runtime · header</text>
-<text x="116" y="1688" text-anchor="middle" class="t-file">obfuscate · core</text>
-<rect x="210" y="1634" width="150.5" height="64" rx="8" fill="#fff" stroke="#9a9a8c"/>
-<text x="285.25" y="1672" text-anchor="middle" class="t-file">timeout</text>
-<rect x="394.5" y="1634" width="150.5" height="64" rx="8" fill="#fff" stroke="#9a9a8c"/>
-<text x="469.75" y="1662" text-anchor="middle" class="t-file">httpparser</text>
-<text x="469.75" y="1680" text-anchor="middle" class="t-file">tls</text>
-<rect x="579" y="1634" width="150.5" height="64" rx="8" fill="#fff" stroke="#9a9a8c"/>
-<text x="654.25" y="1672" text-anchor="middle" class="t-file">httpparser</text>
-<rect x="763.5" y="1634" width="150.5" height="64" rx="8" fill="#fff" stroke="#9a9a8c"/>
-<text x="838.75" y="1672" text-anchor="middle" class="t-file">security</text>
-<rect x="948" y="1634" width="150.5" height="64" rx="8" fill="#fff" stroke="#9a9a8c"/>
-<text x="1023.25" y="1672" text-anchor="middle" class="t-file">rewrite</text>
-<rect x="1132.5" y="1634" width="150.5" height="64" rx="8" fill="#fff" stroke="#9a9a8c"/>
-<text x="1207.75" y="1672" text-anchor="middle" class="t-file">cache</text>
-<rect x="1317" y="1634" width="150.5" height="64" rx="8" fill="#fff" stroke="#9a9a8c"/>
-<text x="1392.25" y="1662" text-anchor="middle" class="t-file">fastcgi · static</text>
-<text x="1392.25" y="1680" text-anchor="middle" class="t-file">proxy · pool</text>
-<rect x="1501.5" y="1634" width="150.5" height="64" rx="8" fill="#fff" stroke="#9a9a8c"/>
-<text x="1576.75" y="1672" text-anchor="middle" class="t-file">compress</text>
-<rect x="164.8" y="568" width="30.4" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="180" y="578" text-anchor="middle" class="t-lbl">REST</text>
-<path d="M500.28571428571433 290 V336 H14 V580 H266 V716" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<rect x="1334.4" y="582" width="103.19999999999999" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="1386" y="592" text-anchor="middle" class="t-lbl">logs/stream (SSE)</text>
-<path d="M500.28571428571433 290 V350 H1686 V594 H1086 V716" fill="none" stroke="#b4531a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#okd)"/>
-<rect x="247.20000000000002" y="596" width="103.19999999999999" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="298.8" y="606" text-anchor="middle" class="t-lbl">REST / Unix soket</text>
-<path d="M331.6 534 V608 H266 V716" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<rect x="1042.8" y="610" width="86.39999999999999" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="1086" y="620" text-anchor="middle" class="t-lbl">servis çağrısı</text>
-<path d="M922 534 V622 H1250 V716" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<rect x="304.9428571428572" y="854" width="114.39999999999999" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="362.14285714285717" y="864" text-anchor="middle" class="t-lbl">atomik yaz + reload</text>
-<path d="M1217.1999999999998 534 V636 H24 V866 H620.2857142857143 V1030" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<rect x="889.1428571428571" y="868" width="92" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="935.1428571428571" y="878" text-anchor="middle" class="t-lbl">reload · config</text>
-<path d="M1250 820 V880 H620.2857142857143 V1030" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<rect x="800.2857142857142" y="882" width="36" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="818.2857142857142" y="892" text-anchor="middle" class="t-lbl">durum</text>
-<path d="M1250 820 V894 H386.57142857142856 V1030" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<rect x="1221.6571428571428" y="896" width="58.4" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="1250.857142857143" y="906" text-anchor="middle" class="t-lbl">audit.log</text>
-<path d="M1414 820 V908 H1087.7142857142858 V1030" fill="none" stroke="#b4531a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#okd)"/>
-<rect x="1060.4571428571428" y="910" width="52.8" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="1086.857142857143" y="920" text-anchor="middle" class="t-lbl">log tail</text>
-<path d="M1086 820 V922 H1087.7142857142858 V1030" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<rect x="949.3714285714286" y="924" width="86.39999999999999" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="992.5714285714287" y="934" text-anchor="middle" class="t-lbl">API ban yayını</text>
-<path d="M430 820 V936 H1555.1428571428573 V1030" fill="none" stroke="#b4531a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#okd)"/>
-<rect x="1200.9714285714288" y="938" width="75.19999999999999" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="1238.5714285714287" y="948" text-anchor="middle" class="t-lbl">purge yayını</text>
-<path d="M922 820 V950 H1555.1428571428573 V1030" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<rect x="935.6607142857142" y="1226" width="92" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="981.6607142857142" y="1236" text-anchor="middle" class="t-lbl">sayaç · context</text>
-<path d="M1576.75 1346 V1238 H386.57142857142856 V1134" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<rect x="1164.9464285714287" y="1240" width="64" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="1196.9464285714287" y="1250" text-anchor="middle" class="t-lbl">ban yayını</text>
-<path d="M838.75 1346 V1252 H1555.1428571428573 V1134" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<rect x="1300.232142857143" y="1254" width="64" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="1332.232142857143" y="1264" text-anchor="middle" class="t-lbl">access log</text>
-<path d="M1576.75 1346 V1266 H1087.7142857142858 V1134" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<path d="M285.25 1634 V1450" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<path d="M469.75 1634 V1450" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<path d="M654.25 1634 V1450" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<path d="M838.75 1634 V1450" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<path d="M1023.25 1634 V1450" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<path d="M1207.75 1634 V1450" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<path d="M1392.25 1634 V1450" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<path d="M1576.75 1634 V1450" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
-<rect x="50" y="138" width="348.4" height="22" fill="#f3ecfb"/>
+<line x1="364" y1="238" x2="375" y2="238" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<line x1="548" y1="238" x2="559" y2="238" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<line x1="732" y1="238" x2="743" y2="238" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+
+<!-- BÖLÜM 4: Rust-Go Köprüsü (B1-B5) -->
+<rect x="30" y="496" width="1640" height="194" rx="12" fill="#fdf1e1" stroke="#d9822b" stroke-width="1.5"/>
+<rect x="30" y="496" width="8" height="194" rx="4" fill="#d9822b"/>
+
+<rect x="56" y="552" width="120" height="104" rx="8" fill="#f1f3f7" stroke="#7b8498" stroke-width="1.2"/>
+<text x="116" y="586" text-anchor="middle" class="t-title">ZPanel (Go)</text>
+<text x="116" y="608" text-anchor="middle" class="t-file">zpanel-tam</text>
+<text x="116" y="626" text-anchor="middle" class="t-desc">vhost TOML yazar</text>
+
+<rect x="192" y="552" width="279.2" height="104" rx="8" fill="#ffffff" stroke="#d9822b" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="200" y="560" width="38" height="20" rx="5" fill="#d9822b"/>
+<text x="219" y="574" text-anchor="middle" class="t-id">B3</text>
+<rect x="419.2" y="560" width="44" height="18" rx="4" fill="#fff4e8" stroke="#d9822b"/>
+<text x="441.2" y="573" text-anchor="middle" class="t-yeni">KISMİ</text>
+<text x="331.6" y="598" text-anchor="middle" class="t-title">Go istemci paketi</text>
+<text x="331.6" y="616" text-anchor="middle" class="t-file">go/zmaxbridge/</text>
+<text x="331.6" y="633" text-anchor="middle" class="t-desc">Unix soket · zaman aşımı 5 sn</text>
+<text x="331.6" y="647" text-anchor="middle" class="t-desc">tipli hata + TenantSpec</text>
+
+<rect x="487.2" y="552" width="279.2" height="104" rx="8" fill="#ffffff" stroke="#d9822b" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="495.2" y="560" width="38" height="20" rx="5" fill="#d9822b"/>
+<text x="514.2" y="574" text-anchor="middle" class="t-id">B1</text>
+<rect x="714.4" y="560" width="44" height="18" rx="4" fill="#fff4e8" stroke="#d9822b"/>
+<text x="736.4" y="573" text-anchor="middle" class="t-yeni">KISMİ</text>
+<text x="626.8" y="598" text-anchor="middle" class="t-title">Sözleşme</text>
+<text x="626.8" y="616" text-anchor="middle" class="t-file">go/contract/</text>
+<text x="626.8" y="633" text-anchor="middle" class="t-desc">openapi.yaml · vhost.schema</text>
+<text x="626.8" y="647" text-anchor="middle" class="t-desc">+ [vhost.isolation] (Faz 0)</text>
+
+<rect x="782.4" y="552" width="279.2" height="104" rx="8" fill="#ffffff" stroke="#d9822b" stroke-width="1.2"/>
+<rect x="790.4" y="560" width="38" height="20" rx="5" fill="#d9822b"/>
+<text x="809.4" y="574" text-anchor="middle" class="t-id">B2</text>
+<text x="922" y="598" text-anchor="middle" class="t-title">Rust uç noktaları</text>
+<text x="922" y="616" text-anchor="middle" class="t-file">api/bridge.rs</text>
+<text x="922" y="633" text-anchor="middle" class="t-desc">version · config/validate</text>
+<text x="922" y="647" text-anchor="middle" class="t-desc">reload generation · events SSE</text>
+
+<rect x="1077.6" y="552" width="279.2" height="104" rx="8" fill="#ffffff" stroke="#d9822b" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="1085.6" y="560" width="38" height="20" rx="5" fill="#d9822b"/>
+<text x="1104.6" y="574" text-anchor="middle" class="t-id">B4</text>
+<rect x="1304.8" y="560" width="44" height="18" rx="4" fill="#fff4e8" stroke="#d9822b"/>
+<text x="1326.8" y="573" text-anchor="middle" class="t-yeni">KISMİ</text>
+<text x="1217.2" y="598" text-anchor="middle" class="t-title">Dosya sözleşmesi</text>
+<text x="1217.2" y="616" text-anchor="middle" class="t-file">go/lifecycle/writer.go</text>
+<text x="1217.2" y="633" text-anchor="middle" class="t-desc">atomik yazma · Go .lock</text>
+<text x="1217.2" y="647" text-anchor="middle" class="t-desc">Rust API .lock yok</text>
+
+<rect x="1372.8" y="552" width="279.2" height="104" rx="8" fill="#ffffff" stroke="#d9822b" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="1380.8" y="560" width="38" height="20" rx="5" fill="#d9822b"/>
+<text x="1399.8" y="574" text-anchor="middle" class="t-id">B5</text>
+<rect x="1600" y="560" width="44" height="18" rx="4" fill="#fff4e8" stroke="#d9822b"/>
+<text x="1622" y="573" text-anchor="middle" class="t-yeni">KISMİ</text>
+<text x="1512.4" y="598" text-anchor="middle" class="t-title">Yaşam döngüsü</text>
+<text x="1512.4" y="616" text-anchor="middle" class="t-file">go/lifecycle/</text>
+<text x="1512.4" y="633" text-anchor="middle" class="t-desc">Validate → yaz → Reload</text>
+<text x="1512.4" y="647" text-anchor="middle" class="t-desc">geri alma · sürüm denetimi</text>
+
+<line x1="176" y1="604" x2="191" y2="604" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<line x1="487.2" y1="604" x2="472.2" y2="604" stroke="#b4531a" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#okd)"/>
+<line x1="766.4" y1="604" x2="781.4" y2="604" stroke="#b4531a" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#okd)"/>
+<line x1="1061.6" y1="604" x2="1076.6" y2="604" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<rect x="1042.7" y="588" width="52.8" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="1069.1" y="598" text-anchor="middle" class="t-lbl">validate</text>
+<line x1="1356.8" y1="604" x2="1371.8" y2="604" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+
+<!-- BÖLÜM 2: Yönetim API (A1-A12) -->
+<rect x="30" y="782" width="1640" height="194" rx="12" fill="#e5f5ea" stroke="#2f9a58" stroke-width="1.5"/>
+<rect x="30" y="782" width="8" height="194" rx="4" fill="#2f9a58"/>
+<rect x="430" y="830" width="854" height="120" rx="9" fill="none" stroke="#2f9a58" stroke-width="1.2" stroke-dasharray="5 4"/>
+<text x="1276" y="826" text-anchor="end" class="t-grp" fill="#2f9a58">rotalar (mevcut + yeni kurumsal API)</text>
+
+<rect x="56" y="838" width="120" height="104" rx="8" fill="#f1f3f7" stroke="#7b8498" stroke-width="1.2"/>
+<text x="116" y="870" text-anchor="middle" class="t-title">Tüm Paneller/CLI</text>
+<text x="116" y="892" text-anchor="middle" class="t-file">Port 19486</text>
+<text x="116" y="910" text-anchor="middle" class="t-desc">Unix soket</text>
+<text x="116" y="925" text-anchor="middle" class="t-desc">zmaxadm + ticket</text>
+
+<rect x="192" y="838" width="114" height="104" rx="8" fill="#ffffff" stroke="#2f9a58" stroke-width="1.2"/>
+<rect x="198" y="845" width="34" height="18" rx="4" fill="#2f9a58"/><text x="215" y="858" text-anchor="middle" class="t-id">A1</text>
+<text x="249" y="882" text-anchor="middle" class="t-title">Kimlik/Yetki</text>
+<text x="249" y="898" text-anchor="middle" class="t-file">auth.rs</text>
+<text x="249" y="914" text-anchor="middle" class="t-desc">Bearer · SSO</text>
+<text x="249" y="928" text-anchor="middle" class="t-desc">tenant scope</text>
+
+<rect x="314" y="838" width="114" height="104" rx="8" fill="#ffffff" stroke="#2f9a58" stroke-width="1.2"/>
+<rect x="320" y="845" width="34" height="18" rx="4" fill="#2f9a58"/><text x="337" y="858" text-anchor="middle" class="t-id">A2</text>
+<text x="371" y="882" text-anchor="middle" class="t-title">Koruma</text>
+<text x="371" y="898" text-anchor="middle" class="t-file">guard.rs</text>
+<text x="371" y="914" text-anchor="middle" class="t-desc">rate · 5×401 ban</text>
+<text x="371" y="928" text-anchor="middle" class="t-desc">girdi · CORS</text>
+
+<rect x="436" y="838" width="114" height="104" rx="8" fill="#ffffff" stroke="#b4531a" stroke-width="1.8"/>
+<rect x="442" y="845" width="34" height="18" rx="4" fill="#2f9a58"/><text x="459" y="858" text-anchor="middle" class="t-id">A3</text>
+<text x="493" y="882" text-anchor="middle" class="t-title">Sistem</text>
+<text x="493" y="898" text-anchor="middle" class="t-file">system.rs</text>
+<text x="493" y="914" text-anchor="middle" class="t-desc">status · metrics</text>
+<text x="493" y="928" text-anchor="middle" class="t-warn">⚠ health açık</text>
+
+<rect x="558" y="838" width="114" height="104" rx="8" fill="#ffffff" stroke="#2f9a58" stroke-width="1.2"/>
+<rect x="564" y="845" width="34" height="18" rx="4" fill="#2f9a58"/><text x="581" y="858" text-anchor="middle" class="t-id">A4</text>
+<text x="615" y="882" text-anchor="middle" class="t-title">VHost</text>
+<text x="615" y="898" text-anchor="middle" class="t-file">vhosts.rs</text>
+<text x="615" y="914" text-anchor="middle" class="t-desc">CRUD + isolation</text>
+<text x="615" y="928" text-anchor="middle" class="t-desc">/api/v1/vhosts</text>
+
+<rect x="680" y="838" width="114" height="104" rx="8" fill="#ffffff" stroke="#2f9a58" stroke-width="1.2"/>
+<rect x="686" y="845" width="34" height="18" rx="4" fill="#2f9a58"/><text x="703" y="858" text-anchor="middle" class="t-id">A5</text>
+<text x="737" y="882" text-anchor="middle" class="t-title">Ban/Önbellek</text>
+<text x="737" y="898" text-anchor="middle" class="t-file">security_cache</text>
+<text x="737" y="914" text-anchor="middle" class="t-desc">bans · unban</text>
+<text x="737" y="928" text-anchor="middle" class="t-desc">purge · WP/Redis</text>
+
+<rect x="802" y="838" width="114" height="104" rx="8" fill="#ffffff" stroke="#2f9a58" stroke-width="1.2"/>
+<rect x="808" y="845" width="34" height="18" rx="4" fill="#2f9a58"/><text x="825" y="858" text-anchor="middle" class="t-id">A6</text>
+<text x="859" y="882" text-anchor="middle" class="t-title">Loglar</text>
+<text x="859" y="898" text-anchor="middle" class="t-file">logs.rs</text>
+<text x="859" y="914" text-anchor="middle" class="t-desc">tail · reopen</text>
+<text x="859" y="928" text-anchor="middle" class="t-desc">logs/stream SSE</text>
+
+<rect x="924" y="838" width="114" height="104" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="930" y="845" width="36" height="18" rx="4" fill="#1f7a8c"/><text x="948" y="858" text-anchor="middle" class="t-id">A10</text>
+<rect x="990" y="845" width="42" height="16" rx="3" fill="#e6f4f4" stroke="#1f7a8c"/><text x="1011" y="857" text-anchor="middle" class="t-yeni-i">F1-4</text>
+<text x="981" y="882" text-anchor="middle" class="t-title">LVE &amp; DB API</text>
+<text x="981" y="898" text-anchor="middle" class="t-file">isolation.rs</text>
+<text x="981" y="914" text-anchor="middle" class="t-desc">lvetop · TSDB</text>
+<text x="981" y="928" text-anchor="middle" class="t-desc">dbtop · SSE</text>
+
+<rect x="1046" y="838" width="114" height="104" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="1052" y="845" width="36" height="18" rx="4" fill="#1f7a8c"/><text x="1070" y="858" text-anchor="middle" class="t-id">A11</text>
+<rect x="1112" y="845" width="42" height="16" rx="3" fill="#e6f4f4" stroke="#1f7a8c"/><text x="1133" y="857" text-anchor="middle" class="t-yeni-i">F2-3</text>
+<text x="1103" y="882" text-anchor="middle" class="t-title">Runtime &amp; SSL</text>
+<text x="1103" y="898" text-anchor="middle" class="t-file">runtime.rs</text>
+<text x="1103" y="914" text-anchor="middle" class="t-desc">PHP/App Selector</text>
+<text x="1103" y="928" text-anchor="middle" class="t-desc">SSL/ACME · Redis</text>
+
+<rect x="1168" y="838" width="114" height="104" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="1174" y="845" width="36" height="18" rx="4" fill="#1f7a8c"/><text x="1192" y="858" text-anchor="middle" class="t-id">A12</text>
+<rect x="1234" y="845" width="42" height="16" rx="3" fill="#e6f4f4" stroke="#1f7a8c"/><text x="1255" y="857" text-anchor="middle" class="t-yeni-i">F3-4</text>
+<text x="1225" y="882" text-anchor="middle" class="t-title">Savunma/Panel</text>
+<text x="1225" y="898" text-anchor="middle" class="t-file">security_ctr.rs</text>
+<text x="1225" y="914" text-anchor="middle" class="t-desc">Malware · Egress</text>
+<text x="1225" y="928" text-anchor="middle" class="t-desc">Paneller · Repair</text>
+
+<rect x="1290" y="838" width="114" height="104" rx="8" fill="#ffffff" stroke="#2f9a58" stroke-width="1.2"/>
+<rect x="1296" y="845" width="34" height="18" rx="4" fill="#2f9a58"/><text x="1313" y="858" text-anchor="middle" class="t-id">A8</text>
+<text x="1347" y="882" text-anchor="middle" class="t-title">Servisler</text>
+<text x="1347" y="898" text-anchor="middle" class="t-file">services/</text>
+<text x="1347" y="914" text-anchor="middle" class="t-desc">vhost · cache · sec</text>
+<text x="1347" y="928" text-anchor="middle" class="t-desc">+ iso/runtime/def</text>
+
+<rect x="1412" y="838" width="114" height="104" rx="8" fill="#ffffff" stroke="#2f9a58" stroke-width="1.2"/>
+<rect x="1418" y="845" width="34" height="18" rx="4" fill="#2f9a58"/><text x="1435" y="858" text-anchor="middle" class="t-id">A9</text>
+<text x="1469" y="882" text-anchor="middle" class="t-title">Denetim</text>
+<text x="1469" y="898" text-anchor="middle" class="t-file">audit.rs</text>
+<text x="1469" y="914" text-anchor="middle" class="t-desc">işlem · rollback</text>
+<text x="1469" y="928" text-anchor="middle" class="t-desc">logs/audit.log</text>
+
+<rect x="1534" y="838" width="114" height="104" rx="8" fill="#ffffff" stroke="#2f9a58" stroke-width="1.2"/>
+<rect x="1540" y="845" width="34" height="18" rx="4" fill="#2f9a58"/><text x="1557" y="858" text-anchor="middle" class="t-id">A7</text>
+<text x="1591" y="882" text-anchor="middle" class="t-title">Arayüz dosyası</text>
+<text x="1591" y="898" text-anchor="middle" class="t-file">admin_static.rs</text>
+<text x="1591" y="914" text-anchor="middle" class="t-desc">U1–U13 statik</text>
+<text x="1591" y="928" text-anchor="middle" class="t-desc">css · js · assets</text>
+
+<line x1="176" y1="890" x2="191" y2="890" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<line x1="306" y1="890" x2="313" y2="890" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<line x1="428" y1="890" x2="435" y2="890" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<line x1="1282" y1="890" x2="1289" y2="890" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<line x1="1404" y1="890" x2="1411" y2="890" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+
+<!-- BÖLÜM 0: Çekirdek ve Kontrol Düzlemi (K1-K7) -->
+<rect x="30" y="1096" width="1640" height="252" rx="12" fill="#eceef2" stroke="#4b5568" stroke-width="1.5"/>
+<rect x="30" y="1096" width="8" height="252" rx="4" fill="#4b5568"/>
+
+<rect x="56" y="1152" width="193.71" height="104" rx="8" fill="#ffffff" stroke="#4b5568" stroke-width="1.2"/>
+<rect x="64" y="1160" width="38" height="20" rx="5" fill="#4b5568"/><text x="83" y="1174" text-anchor="middle" class="t-id">K1</text>
+<text x="152.86" y="1198" text-anchor="middle" class="t-title">Boot / sinyal</text>
+<text x="152.86" y="1216" text-anchor="middle" class="t-file">core/boot.rs · signals.rs</text>
+<text x="152.86" y="1233" text-anchor="middle" class="t-desc">CLI · dinleyici kurma</text>
+<text x="152.86" y="1247" text-anchor="middle" class="t-desc">SIGHUP · SIGUSR1</text>
+
+<rect x="289.71" y="1152" width="193.71" height="104" rx="8" fill="#ffffff" stroke="#4b5568" stroke-width="1.2"/>
+<rect x="297.71" y="1160" width="38" height="20" rx="5" fill="#4b5568"/><text x="316.71" y="1174" text-anchor="middle" class="t-id">K2</text>
+<text x="386.57" y="1198" text-anchor="middle" class="t-title">Ortak durum</text>
+<text x="386.57" y="1216" text-anchor="middle" class="t-file">core/state.rs</text>
+<text x="386.57" y="1233" text-anchor="middle" class="t-desc">ServerState · RuntimeState</text>
+<text x="386.57" y="1247" text-anchor="middle" class="t-desc">ServerStats · EP/TSDB sayaç</text>
+
+<rect x="523.43" y="1152" width="193.71" height="104" rx="8" fill="#ffffff" stroke="#b4531a" stroke-width="1.8"/>
+<rect x="531.43" y="1160" width="38" height="20" rx="5" fill="#4b5568"/><text x="550.43" y="1174" text-anchor="middle" class="t-id">K3</text>
+<rect x="665.14" y="1160" width="44" height="18" rx="4" fill="#fff4e8" stroke="#d9822b"/><text x="687.14" y="1173" text-anchor="middle" class="t-yeni">F0–F2</text>
+<text x="620.29" y="1198" text-anchor="middle" class="t-title">Yapılandırma</text>
+<text x="620.29" y="1216" text-anchor="middle" class="t-file">config/ + zmax-config</text>
+<text x="620.29" y="1233" text-anchor="middle" class="t-desc">zmax.toml · [vhost.isolation]</text>
+<text x="620.29" y="1247" text-anchor="middle" class="t-warn">⚠ SandboxConfig runtime boş</text>
+
+<rect x="757.14" y="1152" width="193.71" height="104" rx="8" fill="#ffffff" stroke="#4b5568" stroke-width="1.2"/>
+<rect x="765.14" y="1160" width="38" height="20" rx="5" fill="#4b5568"/><text x="784.14" y="1174" text-anchor="middle" class="t-id">K4</text>
+<text x="854" y="1198" text-anchor="middle" class="t-title">Modüller</text>
+<text x="854" y="1216" text-anchor="middle" class="t-file">modules/</text>
+<text x="854" y="1233" text-anchor="middle" class="t-desc">18 mod_*.toml + iso/waf</text>
+<text x="854" y="1247" text-anchor="middle" class="t-desc">CompiledPolicies</text>
+
+<rect x="990.86" y="1152" width="193.71" height="104" rx="8" fill="#ffffff" stroke="#4b5568" stroke-width="1.2"/>
+<rect x="998.86" y="1160" width="38" height="20" rx="5" fill="#4b5568"/><text x="1017.86" y="1174" text-anchor="middle" class="t-id">K5</text>
+<text x="1087.71" y="1198" text-anchor="middle" class="t-title">Logger</text>
+<text x="1087.71" y="1216" text-anchor="middle" class="t-file">logger/</text>
+<text x="1087.71" y="1233" text-anchor="middle" class="t-desc">AsyncLogManager · rotasyon</text>
+<text x="1087.71" y="1247" text-anchor="middle" class="t-desc">NCSA · JSON · WAF · tail</text>
+
+<rect x="1224.57" y="1152" width="193.71" height="104" rx="8" fill="#ffffff" stroke="#4b5568" stroke-width="1.2" stroke-dasharray="6 4"/>
+<rect x="1232.57" y="1160" width="38" height="20" rx="5" fill="#4b5568"/><text x="1251.57" y="1174" text-anchor="middle" class="t-id">K6</text>
+<rect x="1366.29" y="1160" width="44" height="18" rx="4" fill="#fff4e8" stroke="#d9822b"/><text x="1388.29" y="1173" text-anchor="middle" class="t-yeni">KISMİ</text>
+<text x="1321.43" y="1198" text-anchor="middle" class="t-title">Arka plan görevleri</text>
+<text x="1321.43" y="1216" text-anchor="middle" class="t-file">core/tasks.rs</text>
+<text x="1321.43" y="1233" text-anchor="middle" class="t-desc">bakım + TSDB örnekleyici</text>
+<text x="1321.43" y="1247" text-anchor="middle" class="t-desc">TLS/ACME yenileme</text>
+
+<rect x="1458.29" y="1152" width="193.71" height="104" rx="8" fill="#ffffff" stroke="#4b5568" stroke-width="1.2"/>
+<rect x="1466.29" y="1160" width="38" height="20" rx="5" fill="#4b5568"/><text x="1485.29" y="1174" text-anchor="middle" class="t-id">K7</text>
+<text x="1555.14" y="1198" text-anchor="middle" class="t-title">Redis Küme Senk.</text>
+<text x="1555.14" y="1216" text-anchor="middle" class="t-file">redis/</text>
+<text x="1555.14" y="1233" text-anchor="middle" class="t-desc">yayın + abone (events.rs)</text>
+<text x="1555.14" y="1247" text-anchor="middle" class="t-desc">Ban · Purge · Cluster sync</text>
+
+<line x1="523.43" y1="1204" x2="484.43" y2="1204" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<line x1="717.14" y1="1204" x2="756.14" y2="1204" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<path d="M158.86 1256 V1268 H614.29 V1257" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+<path d="M848 1256 V1278 H392.57 V1257" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+<path d="M626.29 1256 V1288 H1549.14 V1257" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+<path d="M1315.43 1256 V1298 H392.57 V1257" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+
+<!-- BÖLÜM 1: Web Trafik Boru Hattı (L1-L8) -->
+<rect x="30" y="1412" width="1640" height="276" rx="12" fill="#e8f0fe" stroke="#3b6fd4" stroke-width="1.5"/>
+<rect x="30" y="1412" width="8" height="276" rx="4" fill="#3b6fd4"/>
+
+<rect x="56" y="1468" width="120" height="104" rx="8" fill="#f1f3f7" stroke="#7b8498" stroke-width="1.2"/>
+<text x="116" y="1502" text-anchor="middle" class="t-title">Web trafiği</text>
+<text x="116" y="1524" text-anchor="middle" class="t-file">Port 80 / 443</text>
+<text x="116" y="1542" text-anchor="middle" class="t-desc">HTTP · H2 · QUIC</text>
+
+<rect x="210" y="1468" width="150.5" height="104" rx="8" fill="#ffffff" stroke="#3b6fd4" stroke-width="1.2"/>
+<rect x="218" y="1476" width="38" height="20" rx="5" fill="#3b6fd4"/><text x="237" y="1490" text-anchor="middle" class="t-id">L1</text>
+<text x="285.25" y="1514" text-anchor="middle" class="t-title">Bağlantı</text>
+<text x="285.25" y="1532" text-anchor="middle" class="t-file">l1_connection.rs</text>
+<text x="285.25" y="1549" text-anchor="middle" class="t-desc">TCP kabul · SO_REUSEPORT</text>
+<text x="285.25" y="1563" text-anchor="middle" class="t-desc">+L1a ek dinleyici/proxy</text>
+
+<rect x="394.5" y="1468" width="150.5" height="104" rx="8" fill="#ffffff" stroke="#3b6fd4" stroke-width="1.2"/>
+<rect x="402.5" y="1476" width="38" height="20" rx="5" fill="#3b6fd4"/><text x="421.5" y="1490" text-anchor="middle" class="t-id">L2</text>
+<text x="469.75" y="1514" text-anchor="middle" class="t-title">Protokol / TLS</text>
+<text x="469.75" y="1532" text-anchor="middle" class="t-file">l2_protocol.rs · h2.rs</text>
+<text x="469.75" y="1549" text-anchor="middle" class="t-desc">TLS · ALPN · H2 · Host · 413</text>
+<text x="469.75" y="1563" text-anchor="middle" class="t-desc">+L2a h2-kapalı vhost 421</text>
+
+<rect x="579" y="1468" width="150.5" height="104" rx="8" fill="#ffffff" stroke="#3b6fd4" stroke-width="1.2"/>
+<rect x="587" y="1476" width="38" height="20" rx="5" fill="#3b6fd4"/><text x="606" y="1490" text-anchor="middle" class="t-id">L3</text>
+<text x="654.25" y="1514" text-anchor="middle" class="t-title">Gerçek IP</text>
+<text x="654.25" y="1532" text-anchor="middle" class="t-file">l3_realip.rs</text>
+<text x="654.25" y="1549" text-anchor="middle" class="t-desc">resolve_real_ip</text>
+<text x="654.25" y="1563" text-anchor="middle" class="t-desc">trusted_proxies · recursive</text>
+
+<rect x="763.5" y="1468" width="150.5" height="104" rx="8" fill="#ffffff" stroke="#3b6fd4" stroke-width="1.2"/>
+<rect x="771.5" y="1476" width="38" height="20" rx="5" fill="#3b6fd4"/><text x="790.5" y="1490" text-anchor="middle" class="t-id">L4</text>
+<text x="838.75" y="1514" text-anchor="middle" class="t-title">Güvenlik &amp; GeoIP</text>
+<text x="838.75" y="1532" text-anchor="middle" class="t-file">l4_security.rs</text>
+<text x="838.75" y="1549" text-anchor="middle" class="t-desc">ban · ACL · WAF · GeoIP</text>
+<text x="838.75" y="1563" text-anchor="middle" class="t-desc">uploads RCE · Under-Attack</text>
+
+<rect x="948" y="1468" width="150.5" height="104" rx="8" fill="#ffffff" stroke="#3b6fd4" stroke-width="1.2"/>
+<rect x="956" y="1476" width="38" height="20" rx="5" fill="#3b6fd4"/><text x="975" y="1490" text-anchor="middle" class="t-id">L5</text>
+<text x="1023.25" y="1514" text-anchor="middle" class="t-title">Yönlendirme</text>
+<text x="1023.25" y="1532" text-anchor="middle" class="t-file">l5_router.rs</text>
+<text x="1023.25" y="1549" text-anchor="middle" class="t-desc">vhost + isolation ctx · ACME</text>
+<text x="1023.25" y="1563" text-anchor="middle" class="t-desc">proxy/app · rewrite · hotlink</text>
+
+<rect x="1132.5" y="1468" width="150.5" height="104" rx="8" fill="#ffffff" stroke="#3b6fd4" stroke-width="1.2"/>
+<rect x="1140.5" y="1476" width="38" height="20" rx="5" fill="#3b6fd4"/><text x="1159.5" y="1490" text-anchor="middle" class="t-id">L6</text>
+<text x="1207.75" y="1514" text-anchor="middle" class="t-title">Önbellek</text>
+<text x="1207.75" y="1532" text-anchor="middle" class="t-file">l6_cache.rs</text>
+<text x="1207.75" y="1549" text-anchor="middle" class="t-desc">Fresh · Stale (SWR) · Miss</text>
+<text x="1207.75" y="1563" text-anchor="middle" class="t-desc">LSCache · vary · purge</text>
+
+<rect x="1317" y="1468" width="150.5" height="104" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.6" stroke-dasharray="6 4"/>
+<rect x="1325" y="1476" width="38" height="20" rx="5" fill="#3b6fd4"/><text x="1344" y="1490" text-anchor="middle" class="t-id">L7</text>
+<rect x="1409.5" y="1476" width="50" height="18" rx="4" fill="#e6f4f4" stroke="#1f7a8c"/><text x="1434.5" y="1489" text-anchor="middle" class="t-yeni-i">EP·508</text>
+<text x="1392.25" y="1514" text-anchor="middle" class="t-title">İşleyiciler</text>
+<text x="1392.25" y="1532" text-anchor="middle" class="t-file">l7_handlers/</text>
+<text x="1392.25" y="1549" text-anchor="middle" class="t-desc">fastcgi · lsapi · app proxy</text>
+<text x="1392.25" y="1563" text-anchor="middle" class="t-yeni-i">YENİ: TenantEpLimiter → 508</text>
+
+<rect x="1501.5" y="1468" width="150.5" height="104" rx="8" fill="#ffffff" stroke="#3b6fd4" stroke-width="1.2"/>
+<rect x="1509.5" y="1476" width="38" height="20" rx="5" fill="#3b6fd4"/><text x="1528.5" y="1490" text-anchor="middle" class="t-id">L8</text>
+<text x="1576.75" y="1514" text-anchor="middle" class="t-title">Yanıt</text>
+<text x="1576.75" y="1532" text-anchor="middle" class="t-file">l8_response.rs</text>
+<text x="1576.75" y="1549" text-anchor="middle" class="t-desc">sıkıştırma · HSTS/CSP</text>
+<text x="1576.75" y="1563" text-anchor="middle" class="t-desc">hata sayfası (508) · log</text>
+
+<line x1="176" y1="1520" x2="209" y2="1520" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<line x1="360.5" y1="1520" x2="393.5" y2="1520" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<line x1="545" y1="1520" x2="578" y2="1520" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<line x1="729.5" y1="1520" x2="762.5" y2="1520" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<line x1="914" y1="1520" x2="947" y2="1520" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<line x1="1098.5" y1="1520" x2="1131.5" y2="1520" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<line x1="1283" y1="1520" x2="1316" y2="1520" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+<rect x="1284.3" y="1504" width="30.4" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="1299.5" y="1514" text-anchor="middle" class="t-lbl">Miss</text>
+<line x1="1467.5" y1="1520" x2="1500.5" y2="1520" stroke="#555a66" stroke-width="1.6" marker-end="url(#ok)"/>
+
+<path d="M1213.75 1572 V1586 H1570.75 V1573" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+<rect x="1365.85" y="1573" width="52.8" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="1392.25" y="1583" text-anchor="middle" class="t-lbl">Hit → L8</text>
+
+<path d="M1029.25 1572 V1604 H1386.25 V1573" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+<rect x="1114.15" y="1591" width="187.2" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="1207.75" y="1601" text-anchor="middle" class="t-lbl">hedef: statik · PHP · app/proxy → L7</text>
+
+<path d="M844.75 1572 V1622 H1570.75 V1573" fill="none" stroke="#b4531a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#okd)"/>
+<rect x="1153.35" y="1609" width="108.8" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="1207.75" y="1619" text-anchor="middle" class="t-lbl">engel 403/429 → L8</text>
+
+<path d="M475.75 1572 V1640 H1570.75 V1573" fill="none" stroke="#b4531a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#okd)"/>
+<rect x="960.45" y="1627" width="125.6" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="1023.25" y="1637" text-anchor="middle" class="t-lbl">hata 400/413/421 → L8</text>
+
+<path d="M1398.25 1572 V1660 H1576.75 V1573" fill="none" stroke="#1f7a8c" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+<rect x="1396" y="1647" width="166" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="1479" y="1657" text-anchor="middle" class="t-lbl" fill="#1f7a8c">EP dolu: 508 + Retry-After → L8 (F1)</text>
+
+<!-- ALTYAPI CRATE'LERİ -->
+<rect x="30" y="1718" width="1640" height="154" rx="12" fill="#f6f6f3" stroke="#9a9a8c" stroke-width="1.5"/>
+<rect x="30" y="1718" width="8" height="154" rx="4" fill="#9a9a8c"/>
+
+<rect x="56" y="1774" width="120" height="64" rx="8" fill="#e6f4f4" stroke="#1f7a8c" stroke-width="1.4" stroke-dasharray="5 3"/>
+<text x="116" y="1792" text-anchor="middle" class="t-title">diğer + izolasyon</text>
+<text x="116" y="1809" text-anchor="middle" class="t-file">runtime · header · core</text>
+<text x="116" y="1825" text-anchor="middle" class="t-yeni-i">+ zmax-isolation (F1)</text>
+
+<rect x="210" y="1774" width="150.5" height="64" rx="8" fill="#fff" stroke="#9a9a8c"/>
+<text x="285.25" y="1812" text-anchor="middle" class="t-file">timeout</text>
+
+<rect x="394.5" y="1774" width="150.5" height="64" rx="8" fill="#fff" stroke="#9a9a8c"/>
+<text x="469.75" y="1802" text-anchor="middle" class="t-file">httpparser</text>
+<text x="469.75" y="1820" text-anchor="middle" class="t-file">tls</text>
+
+<rect x="579" y="1774" width="150.5" height="64" rx="8" fill="#fff" stroke="#9a9a8c"/>
+<text x="654.25" y="1812" text-anchor="middle" class="t-file">httpparser</text>
+
+<rect x="763.5" y="1774" width="150.5" height="64" rx="8" fill="#fff" stroke="#9a9a8c"/>
+<text x="838.75" y="1812" text-anchor="middle" class="t-file">security</text>
+
+<rect x="948" y="1774" width="150.5" height="64" rx="8" fill="#fff" stroke="#9a9a8c"/>
+<text x="1023.25" y="1812" text-anchor="middle" class="t-file">rewrite</text>
+
+<rect x="1132.5" y="1774" width="150.5" height="64" rx="8" fill="#fff" stroke="#9a9a8c"/>
+<text x="1207.75" y="1812" text-anchor="middle" class="t-file">cache</text>
+
+<rect x="1317" y="1774" width="150.5" height="64" rx="8" fill="#fff" stroke="#9a9a8c"/>
+<text x="1392.25" y="1802" text-anchor="middle" class="t-file">fastcgi · static</text>
+<text x="1392.25" y="1820" text-anchor="middle" class="t-file">proxy · pool</text>
+
+<rect x="1501.5" y="1774" width="150.5" height="64" rx="8" fill="#fff" stroke="#9a9a8c"/>
+<text x="1576.75" y="1812" text-anchor="middle" class="t-file">compress</text>
+
+<!-- YENİ BÖLÜM 5: Kurumsal İzolasyon, Güvenlik & Evrensel Panel Katmanı (I1-I8) -->
+<rect x="30" y="1916" width="1640" height="238" rx="12" fill="#e6f4f4" stroke="#1f7a8c" stroke-width="1.5"/>
+<rect x="30" y="1916" width="8" height="238" rx="4" fill="#1f7a8c"/>
+
+<rect x="56" y="1974" width="120" height="116" rx="8" fill="#f1f3f7" stroke="#7b8498" stroke-width="1.2"/>
+<text x="116" y="2000" text-anchor="middle" class="t-title">Tüm Paneller</text>
+<text x="116" y="2018" text-anchor="middle" class="t-desc">Admin + Müşteri</text>
+<text x="116" y="2036" text-anchor="middle" class="t-desc">Plesk · cPanel · DA</text>
+<text x="116" y="2052" text-anchor="middle" class="t-desc">Hestia · aaPanel</text>
+<text x="116" y="2068" text-anchor="middle" class="t-desc">ZPanel · Standalone</text>
+
+<rect x="192" y="1974" width="175" height="116" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="199" y="1982" width="34" height="18" rx="4" fill="#1f7a8c"/><text x="216" y="1995" text-anchor="middle" class="t-id">I7</text>
+<rect x="315" y="1982" width="44" height="17" rx="4" fill="#e6f4f4" stroke="#1f7a8c"/><text x="337" y="1994" text-anchor="middle" class="t-yeni-i">F0-F3</text>
+<text x="279.5" y="2018" text-anchor="middle" class="t-title">Panel Adaptörleri</text>
+<text x="279.5" y="2035" text-anchor="middle" class="t-file">adapters/* + panelctl</text>
+<text x="279.5" y="2051" text-anchor="middle" class="t-desc">PanelDetector · TenantSpec</text>
+<text x="279.5" y="2066" text-anchor="middle" class="t-desc">Admin+Müşteri SSO embed</text>
+<text x="279.5" y="2081" text-anchor="middle" class="t-warn">⚠ zmaxctl case fix (F0)</text>
+
+<rect x="375" y="1974" width="175" height="116" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="382" y="1982" width="34" height="18" rx="4" fill="#1f7a8c"/><text x="399" y="1995" text-anchor="middle" class="t-id">I1</text>
+<rect x="498" y="1982" width="44" height="17" rx="4" fill="#e6f4f4" stroke="#1f7a8c"/><text x="520" y="1994" text-anchor="middle" class="t-yeni-i">YENİ·F1</text>
+<text x="462.5" y="2018" text-anchor="middle" class="t-title">Orkestratör Daemon</text>
+<text x="462.5" y="2035" text-anchor="middle" class="t-file">bin/zmax-isolatord</text>
+<text x="462.5" y="2051" text-anchor="middle" class="t-desc">isolator.sock (root:zmaxadm)</text>
+<text x="462.5" y="2066" text-anchor="middle" class="t-desc">JSON-RPC 2.0 · sıfır exec</text>
+<text x="462.5" y="2081" text-anchor="middle" class="t-desc">Linux + MockBackend</text>
+
+<rect x="558" y="1974" width="175" height="116" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="565" y="1982" width="34" height="18" rx="4" fill="#1f7a8c"/><text x="582" y="1995" text-anchor="middle" class="t-id">I2</text>
+<rect x="681" y="1982" width="44" height="17" rx="4" fill="#e6f4f4" stroke="#1f7a8c"/><text x="703" y="1994" text-anchor="middle" class="t-yeni-i">F1 / F4</text>
+<text x="645.5" y="2018" text-anchor="middle" class="t-title">LVE &amp; TSDB</text>
+<text x="645.5" y="2035" text-anchor="middle" class="t-file">isolation/cgroup</text>
+<text x="645.5" y="2051" text-anchor="middle" class="t-desc">cgroups v2 · systemd slice</text>
+<text x="645.5" y="2066" text-anchor="middle" class="t-desc">CPU · MemHigh/Max · IO · PID</text>
+<text x="645.5" y="2081" text-anchor="middle" class="t-desc">lvetop + SQLite TSDB</text>
+
+<rect x="741" y="1974" width="175" height="116" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="748" y="1982" width="34" height="18" rx="4" fill="#1f7a8c"/><text x="765" y="1995" text-anchor="middle" class="t-id">I3</text>
+<rect x="864" y="1982" width="44" height="17" rx="4" fill="#e6f4f4" stroke="#1f7a8c"/><text x="886" y="1994" text-anchor="middle" class="t-yeni-i">F1–F2</text>
+<text x="828.5" y="2018" text-anchor="middle" class="t-title">CageFS &amp; Runtime</text>
+<text x="828.5" y="2035" text-anchor="middle" class="t-file">isolation/cage</text>
+<text x="828.5" y="2051" text-anchor="middle" class="t-desc">NS · Landlock · Seccomp PHP</text>
+<text x="828.5" y="2066" text-anchor="middle" class="t-desc">bwrap · CLI beyaz liste</text>
+<text x="828.5" y="2081" text-anchor="middle" class="t-desc">PHP/App Selector · php.ini</text>
+
+<rect x="924" y="1974" width="175" height="116" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="931" y="1982" width="34" height="18" rx="4" fill="#1f7a8c"/><text x="948" y="1995" text-anchor="middle" class="t-id">I4</text>
+<rect x="1047" y="1982" width="44" height="17" rx="4" fill="#e6f4f4" stroke="#1f7a8c"/><text x="1069" y="1994" text-anchor="middle" class="t-yeni-i">F2–F3</text>
+<text x="1011.5" y="2018" text-anchor="middle" class="t-title">DB &amp; Redis Gov.</text>
+<text x="1011.5" y="2035" text-anchor="middle" class="t-file">isolation/dbgov</text>
+<text x="1011.5" y="2051" text-anchor="middle" class="t-desc">ProxySQL · 4-pencere</text>
+<text x="1011.5" y="2066" text-anchor="middle" class="t-desc">dbtop · KILL QUERY</text>
+<text x="1011.5" y="2081" text-anchor="middle" class="t-desc">VIP Podman · İzole Redis</text>
+
+<rect x="1107" y="1974" width="175" height="116" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="1114" y="1982" width="34" height="18" rx="4" fill="#1f7a8c"/><text x="1131" y="1995" text-anchor="middle" class="t-id">I5</text>
+<rect x="1230" y="1982" width="44" height="17" rx="4" fill="#e6f4f4" stroke="#1f7a8c"/><text x="1252" y="1994" text-anchor="middle" class="t-yeni-i">YENİ·F3</text>
+<text x="1194.5" y="2018" text-anchor="middle" class="t-title">Malware &amp; Egress</text>
+<text x="1194.5" y="2035" text-anchor="middle" class="t-file">isolation/defense</text>
+<text x="1194.5" y="2051" text-anchor="middle" class="t-desc">fanotify · Karantina · CMS</text>
+<text x="1194.5" y="2066" text-anchor="middle" class="t-desc">Snuffleupagus sim/enforce</text>
+<text x="1194.5" y="2081" text-anchor="middle" class="t-desc">nftables Egress/SMTP engeli</text>
+
+<rect x="1290" y="1974" width="175" height="116" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="1297" y="1982" width="34" height="18" rx="4" fill="#1f7a8c"/><text x="1314" y="1995" text-anchor="middle" class="t-id">I6</text>
+<rect x="1413" y="1982" width="44" height="17" rx="4" fill="#e6f4f4" stroke="#1f7a8c"/><text x="1435" y="1994" text-anchor="middle" class="t-yeni-i">YENİ·F3</text>
+<text x="1377.5" y="2018" text-anchor="middle" class="t-title">eBPF Kalkanı</text>
+<text x="1377.5" y="2035" text-anchor="middle" class="t-file">isolation/ebpf</text>
+<text x="1377.5" y="2051" text-anchor="middle" class="t-desc">Tetragon TracingPolicy</text>
+<text x="1377.5" y="2066" text-anchor="middle" class="t-desc">sh/curl/nc türetme engeli</text>
+<text x="1377.5" y="2081" text-anchor="middle" class="t-desc">vhost-dışı okuma SIGKILL</text>
+
+<rect x="1473" y="1974" width="175" height="116" rx="8" fill="#ffffff" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="1480" y="1982" width="34" height="18" rx="4" fill="#1f7a8c"/><text x="1497" y="1995" text-anchor="middle" class="t-id">I8</text>
+<rect x="1596" y="1982" width="44" height="17" rx="4" fill="#e6f4f4" stroke="#1f7a8c"/><text x="1618" y="1994" text-anchor="middle" class="t-yeni-i">YENİ·F4</text>
+<text x="1560.5" y="2018" text-anchor="middle" class="t-title">Self-Heal &amp; Alarm</text>
+<text x="1560.5" y="2035" text-anchor="middle" class="t-file">isolation/repair</text>
+<text x="1560.5" y="2051" text-anchor="middle" class="t-desc">Otomatik Onarım Sihirbazı</text>
+<text x="1560.5" y="2066" text-anchor="middle" class="t-desc">Config Diff/Rollback</text>
+<text x="1560.5" y="2081" text-anchor="middle" class="t-desc">Webhook · Telegram · Mail</text>
+
+<!-- Bölüm 5 içi IPC ve dağıtım okları -->
+<line x1="176" y1="2032" x2="191" y2="2032" stroke="#1f7a8c" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+<line x1="367" y1="2032" x2="374" y2="2032" stroke="#1f7a8c" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+<line x1="550" y1="2032" x2="557" y2="2032" stroke="#1f7a8c" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+<path d="M462.5 2090 V2108 H1560.5 V2091" fill="none" stroke="#1f7a8c" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+<path d="M828.5 2108 V2091" fill="none" stroke="#1f7a8c" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+<path d="M1011.5 2108 V2091" fill="none" stroke="#1f7a8c" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+<path d="M1194.5 2108 V2091" fill="none" stroke="#1f7a8c" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+<path d="M1377.5 2108 V2091" fill="none" stroke="#1f7a8c" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+<rect x="850" y="2101" width="166" height="13" rx="3" fill="#e6f4f4" opacity="0.95"/>
+<text x="933" y="2111" text-anchor="middle" class="t-lbl" fill="#1f7a8c">UDS JSON-RPC orkestrasyon: I1 → I2..I6, I8</text>
+
+<!-- KATMANLAR ARASI OKLAR -->
+<rect x="164" y="690" width="32" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="180" y="700" text-anchor="middle" class="t-lbl">REST</text>
+<path d="M462 290 V458 H14 V702 H249 V838" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+
+<rect x="1296" y="704" width="160" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="1376" y="714" text-anchor="middle" class="t-lbl">logs/stream · iso/ebpf SSE</text>
+<path d="M462 290 V472 H1688 V716 H859 V838" fill="none" stroke="#b4531a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#okd)"/>
+<path d="M307 406 V482 H1676 V726 H981 V838" fill="none" stroke="#1f7a8c" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+<path d="M553 406 V482" fill="none" stroke="#1f7a8c" stroke-width="1.4" stroke-dasharray="4 3"/>
+<path d="M1045 406 V482" fill="none" stroke="#1f7a8c" stroke-width="1.4" stroke-dasharray="4 3"/>
+<path d="M1291 406 V482" fill="none" stroke="#1f7a8c" stroke-width="1.4" stroke-dasharray="4 3"/>
+<path d="M1537 406 V482" fill="none" stroke="#1f7a8c" stroke-width="1.4" stroke-dasharray="4 3"/>
+<path d="M1103 726 V838" fill="none" stroke="#1f7a8c" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+<path d="M1225 726 V838" fill="none" stroke="#1f7a8c" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+
+<rect x="247" y="718" width="104" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="299" y="728" text-anchor="middle" class="t-lbl">REST / Unix soket</text>
+<path d="M331.6 656 V730 H249 V838" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+
+<rect x="1042" y="732" width="88" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="1086" y="742" text-anchor="middle" class="t-lbl">servis çağrısı</text>
+<path d="M922 656 V744 H1347 V838" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+
+<rect x="305" y="976" width="114" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="362" y="986" text-anchor="middle" class="t-lbl">atomik yaz + reload</text>
+<path d="M1217.2 656 V758 H24 V988 H620.29 V1152" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+
+<rect x="889" y="990" width="92" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="935" y="1000" text-anchor="middle" class="t-lbl">reload · config</text>
+<path d="M1347 942 V1002 H620.29 V1152" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+
+<rect x="800" y="1004" width="36" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="818" y="1014" text-anchor="middle" class="t-lbl">durum</text>
+<path d="M1347 942 V1016 H386.57 V1152" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+
+<rect x="1221" y="1018" width="58" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="1250" y="1028" text-anchor="middle" class="t-lbl">audit.log</text>
+<path d="M1469 942 V1030 H1087.71 V1152" fill="none" stroke="#b4531a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#okd)"/>
+
+<rect x="1060" y="1032" width="52" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="1086" y="1042" text-anchor="middle" class="t-lbl">log tail</text>
+<path d="M859 942 V1044 H1087.71 V1152" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+
+<rect x="949" y="1046" width="86" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="992" y="1056" text-anchor="middle" class="t-lbl">API ban yayını</text>
+<path d="M371 942 V1058 H1555.14 V1152" fill="none" stroke="#b4531a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#okd)"/>
+
+<rect x="1201" y="1060" width="76" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="1239" y="1070" text-anchor="middle" class="t-lbl">purge / cluster</text>
+<path d="M737 942 V1072 H1555.14 V1152" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+
+<!-- Yeni İzolasyon Telemetrisi & Malware/eBPF -> A10/A11/A12 -->
+<path d="M1648 2032 H1676 V1084 H981 V942" fill="none" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+<path d="M1103 1084 V942" fill="none" stroke="#1f7a8c" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+<path d="M1225 1084 V942" fill="none" stroke="#1f7a8c" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+<rect x="1310" y="1077" width="230" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="1425" y="1087" text-anchor="middle" class="t-lbl" fill="#1f7a8c">TSDB · lvetop · dbtop · Karantina · eBPF → A10..A12</text>
+
+<!-- Alt zmax-isolation <-> I1 bağlantısı -->
+<path d="M116 1838 V1892 H462.5 V1974" fill="none" stroke="#1f7a8c" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#oki)"/>
+<rect x="210" y="1885" width="168" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="294" y="1895" text-anchor="middle" class="t-lbl" fill="#1f7a8c">zmax-isolation crate → I1..I8</text>
+
+<!-- L8/L4 -> Çekirdek okları -->
+<rect x="935.7" y="1348" width="92" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="981.7" y="1358" text-anchor="middle" class="t-lbl">sayaç · context</text>
+<path d="M1576.75 1468 V1360 H386.57 V1256" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+
+<rect x="1164.9" y="1362" width="64" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="1196.9" y="1372" text-anchor="middle" class="t-lbl">ban yayını</text>
+<path d="M838.75 1468 V1374 H1555.14 V1256" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+
+<rect x="1300.2" y="1376" width="64" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="1332.2" y="1386" text-anchor="middle" class="t-lbl">access log</text>
+<path d="M1576.75 1468 V1388 H1087.71 V1256" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+
+<!-- Altyapı crate -> L1..L8 okları -->
+<path d="M285.25 1774 V1572" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+<path d="M469.75 1774 V1572" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+<path d="M654.25 1774 V1572" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+<path d="M838.75 1774 V1572" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+<path d="M1023.25 1774 V1572" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+<path d="M1207.75 1774 V1572" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+<path d="M1392.25 1774 V1572" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+<path d="M1576.75 1774 V1572" fill="none" stroke="#555a66" stroke-width="1.4" marker-end="url(#ok)"/>
+
+<!-- BÖLÜM ETİKETLERİ -->
+<rect x="50" y="138" width="420" height="22" fill="#f3ecfb"/>
 <text x="54" y="154" class="t-tag" fill="#7d4fc4">BÖLÜM 3</text>
-<text x="125.39999999999999" y="154" class="t-band">WebAdmin Arayüzü — Vue (U1–U7)</text>
-<rect x="50" y="161" width="740.8" height="16" fill="#f3ecfb"/>
-<text x="54" y="172" class="t-bsub">Port 19485  ·  yalnız API'den veri alır, sunucu durumuna doğrudan erişmez  ·  i18n.js tek sözlük (varsayılan Türkçe)</text>
-<text x="1652" y="154" text-anchor="end" class="t-doc">03_WEBADMIN_UI_7_BILESEN.md</text>
-<rect x="50" y="298" width="1219" height="20" fill="#f3ecfb"/>
-<text x="54" y="312" class="t-note">Tüm istekler U2 üzerinden API'ye (A1) gider.  İki ayrı SSE vardır: /api/v1/logs/stream (A6 → U7) ve /api/v1/events (B2 → Go).  SSE istemcisi token'ı ?token= ile yollar; sunucu yalnız başlık okur.</text>
-<rect x="50" y="382" width="304.9" height="22" fill="#fdf1e1"/>
-<text x="54" y="398" class="t-tag" fill="#d9822b">BÖLÜM 4</text>
-<text x="125.39999999999999" y="398" class="t-band">Rust ↔ Go Köprüsü (B1–B5)</text>
-<rect x="50" y="405" width="1005.4" height="16" fill="#fdf1e1"/>
-<text x="54" y="416" class="t-bsub">ZPanel (Go) ile ZMax (Rust) arasındaki sözleşme, istemci ve yaşam döngüsü — Rust tarafı (B2) kodda; Go paketi ve sözleşme katmanlizmax/go altında (izlenmiyor)</text>
-<text x="1652" y="398" text-anchor="end" class="t-doc">07_RUST_GO_KOPRUSU.md</text>
-<rect x="50" y="542" width="921.4" height="20" fill="#fdf1e1"/>
-<text x="54" y="556" class="t-note">B1 sözleşmesi Rust (B2) ve Go (B3) testlerini aynı dosyalardan besler.  Vhost TOML'unu yalnız Go yazar (B4); API vhost yazımı WebAdmin/CLI içindir.</text>
-<rect x="50" y="668" width="252.7" height="22" fill="#e5f5ea"/>
-<text x="54" y="684" class="t-tag" fill="#2f9a58">BÖLÜM 2</text>
-<text x="125.39999999999999" y="684" class="t-band">Yönetim API (A1–A9)</text>
-<rect x="50" y="691" width="564.4" height="16" fill="#e5f5ea"/>
-<text x="54" y="702" class="t-bsub">Port 19485 / 19486 / Unix soket  ·  her istek A1 → A2 → rota → A8 servis sırasıyla geçer</text>
-<text x="1652" y="684" text-anchor="end" class="t-doc">02_YONETIM_API_9_MODUL.md</text>
-<rect x="50" y="828" width="735.4" height="20" fill="#e5f5ea"/>
-<text x="54" y="842" class="t-note">A7 yalnız WebAdmin dosyalarını sunar, API verisi içermez.  CLI ve zPanel, WebAdmin ile aynı A8 servislerini kullanır.</text>
-<rect x="50" y="982" width="391.9" height="22" fill="#eceef2"/>
-<text x="54" y="998" class="t-tag" fill="#4b5568">BÖLÜM 0</text>
-<text x="125.39999999999999" y="998" class="t-band">Çekirdek ve Kontrol Düzlemi (K1–K7)</text>
-<rect x="50" y="1005" width="766" height="16" fill="#eceef2"/>
-<text x="54" y="1016" class="t-bsub">Boot, ortak durum, yapılandırma, modüller, logger, arka plan görevleri, Redis — trafiği taşımaz, her şeyi ayağa kaldırır</text>
-<text x="1652" y="998" text-anchor="end" class="t-doc">05_KONTROL_DUZLEMI_CEKIRDEK.md</text>
-<rect x="50" y="1200" width="803.6" height="20" fill="#eceef2"/>
-<text x="54" y="1214" class="t-note">Sıra: K1 → K3 → K2  ·  K3 → K4 → K2  ·  K3 → K7  ·  K6 → K2.   L ve A parçaları birbirini çağırmaz; yalnız K2 üzerinden konuşur.</text>
-<rect x="50" y="1298" width="339.7" height="22" fill="#e8f0fe"/>
-<text x="54" y="1314" class="t-tag" fill="#3b6fd4">BÖLÜM 1</text>
-<text x="125.39999999999999" y="1314" class="t-band">Web Trafik Boru Hattı (L1–L8)</text>
-<rect x="50" y="1321" width="810.1" height="16" fill="#e8f0fe"/>
-<text x="54" y="1332" class="t-bsub">Giriş: Port 80/443 → L1  ·  Çıkış: istemciye yazılan yanıt (yalnız L8 yazar)  ·  sıra web_engine.rs'in gerçek yürütme sırasıdır</text>
-<text x="1652" y="1314" text-anchor="end" class="t-doc">01_WEB_TRAFIK_BORU_HATTI_8_KATMAN.md</text>
-<rect x="50" y="1586" width="244" height="22" fill="#f6f6f3"/>
-<text x="54" y="1602" class="t-tag" fill="#9a9a8c">ALTYAPI</text>
-<text x="125.39999999999999" y="1602" class="t-band">Altyapı crate'leri</text>
-<rect x="50" y="1706" width="878" height="20" fill="#f6f6f3"/>
-<text x="54" y="1720" class="t-note">Her kutu, üstündeki katmanın kullandığı crate'i gösterir (aşağıdan yukarı).  zmax-config → K3 ve zmax-redis → K7 (çekirdek) için kullanılır.</text>
-<rect x="776" y="1557" width="148" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
-<text x="850" y="1567" text-anchor="middle" class="t-lbl">kullanır (crate → katman)</text>
-<rect x="30" y="1756" width="810" height="220" rx="10" fill="#ffffff" stroke="#c9ced8"/>
-<text x="48" y="1782" class="t-band">Bağımlılık kuralları (00 §5)</text>
-<text x="48" y="1808" class="t-note">1. L ve A birbirini içe aktarmaz; ikisi yalnız K2 (ServerState) üzerinden konuşur.</text>
-<text x="48" y="1830" class="t-note">2. Bir katman yalnız önceki katmanın çıktısını ve K2'yi okur; sonrakini çağırmaz.</text>
-<text x="48" y="1852" class="t-note">3. Yalnız L8 istemci soketine yazar; engelleyen katman yanıtı L8'e verir.</text>
-<text x="48" y="1874" class="t-note">4. API rotaları iş mantığı içermez, A8 servislerini çağırır.</text>
-<text x="48" y="1896" class="t-note">5. Altyapı crate'leri aşağı yönlüdür; ServerState zmax-bin dışına sızmaz.</text>
-<rect x="860" y="1756" width="810" height="220" rx="10" fill="#ffffff" stroke="#c9ced8"/>
-<text x="878" y="1782" class="t-band">Kararlar (00 §7, 2026-11-14)</text>
-<text x="878" y="1808" class="t-note">1  Rol: okuma + yönetim — UYGULANDI (M13)</text>
-<text x="878" y="1828" class="t-note">2  Boş token kapısı kapalı — UYGULANDI (M13)</text>
-<text x="878" y="1848" class="t-note">3  Modül anahtarı ekranı yok — UYGULANDI</text>
-<text x="878" y="1868" class="t-note">4  Yalnız /api/v1 — KISMİ (GET /api/version kaldı, M15)</text>
-<text x="878" y="1888" class="t-note">5  Vhost yazarı Go — KISMİ (Rust API .lock yok)</text>
-<text x="878" y="1908" class="t-note">6  Go paketi: katmanlizmax/go/zmaxbridge (yol farklı)</text>
-<text x="878" y="1928" class="t-note">7  Köprü rolü yok, yönetim rolü — UYGULANDI (M20)</text>
-<text x="878" y="1948" class="t-note">8  Redis abone + banned_ip_* — UYGULANDI (M19)</text>
-<text x="878" y="1968" class="t-note">9  Metrics okuma-token; health probe ayrıştırıldı — UYGULANDI</text>
-<text x="878" y="1988" class="t-note">10 zCage Sandboxing: cgroup v1/v2 kotası, seccomp BPF (DEFAULT KILL), rlimit, netns — UYGULANDI (I-01..I-14)</text>
+<text x="125.4" y="154" class="t-band">WebAdmin Arayüzü — 16 Ekranlı Kurumsal UI (U1–U13)</text>
+<rect x="50" y="161" width="840" height="16" fill="#f3ecfb"/>
+<text x="54" y="172" class="t-bsub">Port 19485 · Yönetici + Müşteri Self-Servis (scope=tenant) · Tüm panellere ?embed=1 SSO gömme · Sıfır inline CSS/JS</text>
+<text x="1652" y="154" text-anchor="end" class="t-doc">03_WEBADMIN_UI_7_BILESEN.md + gelistirme.md §6</text>
+<rect x="50" y="422" width="1440" height="20" fill="#f3ecfb"/>
+<text x="54" y="436" class="t-note">Tüm istekler U2 üzerinden API'ye (A1) gider. Üç güvenli SSE kanalı (kısa ömürlü ticket ile): /logs/stream (A6→U7), /events (B2→Go) ve /isolation/events (A10/A12→U8/U12).</text>
+
+<rect x="50" y="504" width="304.9" height="22" fill="#fdf1e1"/>
+<text x="54" y="520" class="t-tag" fill="#d9822b">BÖLÜM 4</text>
+<text x="125.4" y="520" class="t-band">Rust ↔ Go Köprüsü (B1–B5)</text>
+<rect x="50" y="527" width="1005.4" height="16" fill="#fdf1e1"/>
+<text x="54" y="538" class="t-bsub">ZPanel (Go) ile ZMax (Rust) arasındaki sözleşme, istemci ve yaşam döngüsü — B1 vhost.schema.json [vhost.isolation] ile genişletilecek</text>
+<text x="1652" y="520" text-anchor="end" class="t-doc">07_RUST_GO_KOPRUSU.md</text>
+<rect x="50" y="664" width="921.4" height="20" fill="#fdf1e1"/>
+<text x="54" y="678" class="t-note">B1 sözleşmesi Rust (B2) ve Go (B3) testlerini aynı dosyalardan besler. Vhost TOML'unu Go veya panel adaptörleri yazar; API yazımı WebAdmin/CLI içindir.</text>
+
+<rect x="50" y="790" width="310" height="22" fill="#e5f5ea"/>
+<text x="54" y="806" class="t-tag" fill="#2f9a58">BÖLÜM 2</text>
+<text x="125.4" y="806" class="t-band">Yönetim API (A1–A12)</text>
+<rect x="50" y="813" width="690" height="16" fill="#e5f5ea"/>
+<text x="54" y="824" class="t-bsub">Port 19485 / 19486 / Unix soket · her istek A1 → A2 → rota (A3..A6, A10..A12) → A8 servis sırasıyla geçer</text>
+<text x="1652" y="806" text-anchor="end" class="t-doc">02_YONETIM_API_9_MODUL.md + A10..A12</text>
+<rect x="50" y="950" width="980" height="20" fill="#e5f5ea"/>
+<text x="54" y="964" class="t-note">A7 yalnız WebAdmin dosyalarını sunar. CLI, zPanel ve tüm panel adaptörleri (Plesk, cPanel, DA, Hestia, aaPanel) A8 servislerini ve A10–A12 uç noktalarını kullanır.</text>
+
+<rect x="50" y="1104" width="391.9" height="22" fill="#eceef2"/>
+<text x="54" y="1120" class="t-tag" fill="#4b5568">BÖLÜM 0</text>
+<text x="125.4" y="1120" class="t-band">Çekirdek ve Kontrol Düzlemi (K1–K7)</text>
+<rect x="50" y="1127" width="766" height="16" fill="#eceef2"/>
+<text x="54" y="1138" class="t-bsub">Boot, ortak durum, yapılandırma, modüller, logger, arka plan görevleri (TSDB/ACME), Redis Küme — trafiği taşımaz, her şeyi ayağa kaldırır</text>
+<text x="1652" y="1120" text-anchor="end" class="t-doc">05_KONTROL_DUZLEMI_CEKIRDEK.md</text>
+<rect x="50" y="1322" width="840" height="20" fill="#eceef2"/>
+<text x="54" y="1336" class="t-note">Sıra: K1 → K3 → K2 · K3 → K4 → K2 · K3 → K7 · K6 → K2. L ve A parçaları birbirini çağırmaz; yalnız K2 üzerinden konuşur.</text>
+
+<rect x="50" y="1420" width="339.7" height="22" fill="#e8f0fe"/>
+<text x="54" y="1436" class="t-tag" fill="#3b6fd4">BÖLÜM 1</text>
+<text x="125.4" y="1436" class="t-band">Web Trafik Boru Hattı (L1–L8)</text>
+<rect x="50" y="1443" width="880" height="16" fill="#e8f0fe"/>
+<text x="54" y="1454" class="t-bsub">Giriş: Port 80/443 → L1 · Çıkış: istemciye yazılan yanıt (yalnız L8 yazar) · L4 GeoIP/Under-Attack, L7 EP semaforu + HTTP 508 + App proxy</text>
+<text x="1652" y="1436" text-anchor="end" class="t-doc">01_WEB_TRAFIK_BORU_HATTI_8_KATMAN.md</text>
+
+<rect x="50" y="1726" width="320" height="22" fill="#f6f6f3"/>
+<text x="54" y="1742" class="t-tag" fill="#9a9a8c">ALTYAPI</text>
+<text x="125.4" y="1742" class="t-band">Altyapı crate'leri (+ zmax-isolation)</text>
+<rect x="50" y="1846" width="960" height="20" fill="#f6f6f3"/>
+<text x="54" y="1860" class="t-note">Her kutu, üstündeki katmanın kullandığı crate'i gösterir. zmax-config → K3, zmax-redis → K7, YENİ zmax-isolation → I1..I8 için kullanılır.</text>
+<rect x="776" y="1697" width="148" height="13" rx="3" fill="#fafbfd" opacity="0.95"/>
+<text x="850" y="1707" text-anchor="middle" class="t-lbl">kullanır (crate → katman)</text>
+
+<rect x="50" y="1924" width="640" height="22" fill="#e6f4f4"/>
+<text x="54" y="1940" class="t-tag" fill="#1f7a8c">BÖLÜM 5</text>
+<text x="125.4" y="1940" class="t-band">Kurumsal İzolasyon, Güvenlik &amp; Evrensel Panel Katmanı (I1–I8)</text>
+<rect x="50" y="1947" width="1080" height="16" fill="#e6f4f4"/>
+<text x="54" y="1958" class="t-bsub">CloudLinux (LVE/CageFS/PHP-App Selector/DB Governor) + Imunify (Malware/Karantina/Egress) + Çoklu Panel (Admin &amp; Müşteri Yüzü) — Stock Kernel 5.14+</text>
+<text x="1652" y="1940" text-anchor="end" class="t-doc">docs/gelistirme.md (v2.0, Faz 0–4)</text>
+<rect x="50" y="2128" width="1360" height="20" fill="#e6f4f4"/>
+<text x="54" y="2142" class="t-note">Tek Çekirdek, İnce Adaptör: Plesk, cPanel/WHM, DirectAdmin, HestiaCP, aaPanel ve ZPanel doğrudan shell exec() yapmaz; tümü zmaxadm grubu ile isolator.sock JSON-RPC + TenantSpec kullanır.</text>
+
+<!-- ALT BİLGİ KUTULARI -->
+<rect x="30" y="2178" width="810" height="342" rx="10" fill="#ffffff" stroke="#c9ced8"/>
+<text x="48" y="2206" class="t-band">Bağımlılık, Güvenlik ve İzolasyon Kuralları (00 §5 + gelistirme.md v2.0)</text>
+<text x="48" y="2234" class="t-note">1. L ve A birbirini içe aktarmaz; ikisi yalnız K2 (ServerState) üzerinden konuşur.</text>
+<text x="48" y="2258" class="t-note">2. Bir katman yalnız önceki katmanın çıktısını ve K2'yi okur; sonrakini çağırmaz.</text>
+<text x="48" y="2282" class="t-note">3. Yalnız L8 istemci soketine yazar; EP 508 ve WAF/GeoIP engelleri L8'den çıkar.</text>
+<text x="48" y="2306" class="t-note">4. API rotaları iş mantığı içermez, A8 servislerini (ve iso/runtime/defense) çağırır.</text>
+<text x="48" y="2330" class="t-note">5. Altyapı crate'leri aşağı yönlüdür; ServerState zmax-bin dışına sızmaz.</text>
+<text x="48" y="2354" class="t-note">6. Hiçbir panel adaptörü (Plesk/cPanel/DA/Hestia/aaPanel/ZPanel) shell exec() yapmaz; yalnız zmaxadm + isolator.sock.</text>
+<text x="48" y="2378" class="t-note">7. #[cfg(target_os = "linux")] + MockIsolationBackend ile Windows testleri kırılmaz; hiçbir panelin çekirdeği yamalanmaz.</text>
+<text x="48" y="2402" class="t-note">8. Müşteri arayüzü (scope=tenant:&lt;user&gt;) yalnızca kendi aboneliğini görür; SSE token yerine 30sn ticket kullanılır.</text>
+<text x="48" y="2426" class="t-warn">9. Firejail (setuid-root LPE riski) KESİNLİKLE YASAKTIR; yalnızca Bubblewrap, NsJail, systemd ve Landlock.</text>
+
+<rect x="860" y="2178" width="810" height="342" rx="10" fill="#ffffff" stroke="#c9ced8"/>
+<text x="878" y="2206" class="t-band">Kararlar &amp; Faz 0–4 Yol Haritası (00 §7 + gelistirme.md v2.0)</text>
+<text x="878" y="2232" class="t-note">1–3 Rol, boş token kapısı, modül anahtarı — UYGULANDI (M13)</text>
+<text x="878" y="2254" class="t-note">4–6 /api/v1, Go VHost yazarı, go/zmaxbridge — KISMİ (M15; B1'e [vhost.isolation] eklenecek)</text>
+<text x="878" y="2276" class="t-note">7–9 Yönetim rolü, Redis banned_ip_*, health/metrics ayrımı — UYGULANDI (M19/M20)</text>
+<text x="878" y="2298" class="t-warn">10 zCage/SandboxConfig runtime boş; U2 SSE ?token= ve inline CSS temizliği eksik (Faz 0–2)</text>
+<text x="878" y="2324" class="t-yeni-i">11 Faz 0 (Hazırlık): TenantSpec + zmaxadm, zmaxctl fix, VHostIsolationSection, SSE ticket, inline temizlik</text>
+<text x="878" y="2348" class="t-yeni-i">12 Faz 1 (MVP LVE): L7 EP/508, zmax-isolatord (I1), cgroups v2 + lvetop (I2), U8 temeli, Plesk/ZPanel (I7)</text>
+<text x="878" y="2372" class="t-yeni-i">13 Faz 2 (CageFS+Runtime+DB): Landlock/Seccomp/bwrap, PHP/App Selector (U9/I3), 4-pencere DB Gov. (U11/I4), cPanel/DA</text>
+<text x="878" y="2396" class="t-yeni-i">14 Faz 3 (Savunma+VIP+SSL): Malware/Karantina + WAF/Egress (U12/I5), Tetragon (I6), Podman DB, İzole Redis, SSL (U10), Hestia/aa</text>
+<text x="878" y="2420" class="t-yeni-i">15 Faz 4 (TSDB+Müşteri+Cluster): TSDB (15dk-30g), Müşteri Self-Servis yüzü, Paneller/Cluster/Self-Healing (U13/I8), Alarmlar</text>
+<text x="878" y="2446" class="t-note">Profiller: Starter (%50/512M/EP10) · Standard (%100/1G/EP20) · Business (%200/2G/EP40) · VIP (%400/4G/Podman)</text>
 </svg>
 </main>
-<footer>ZMax Server · katmanlı mimari v3.1 (birlesme2 / dff16c6)</footer>
+<footer>ZMax Server · kurumsal katmanlı mimari v5.0 (53 Parça — Çoklu Panel &amp; Tam İzolasyon — docs/gelistirme.md v2.0)</footer>
 <script>
 (function () {
   var durum = document.getElementById('durum');
