@@ -130,4 +130,4 @@ Bulunan ve düzeltilen maddeler (eksik `Host` başlığı denetimi, `If-Modified
 
 ## Lisans
 
-Apache-2.0. Ayrıntı için `Cargo.toml` içindeki `license` alanına bakın.
+MIT. Ayrıntı için `Cargo.toml` içindeki `license` alanına bakın.
