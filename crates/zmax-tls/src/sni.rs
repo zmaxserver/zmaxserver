@@ -292,7 +292,9 @@ impl SniResolver {
                 }
             }
         }
-        if self.is_strict_sni() {
+        // İsimsiz tek sertifikalı tablolar (WebAdmin/API) için strict anlamsızdır: isim eşlemesi
+        // olmadığından her el sıkışma reddedilir ve panele girilemez. Strict yalnız isimli tabloda uygulanır.
+        if self.is_strict_sni() && (!table.by_name.is_empty() || !table.wildcards.is_empty()) {
             // Strict SNI: Eşleşme yoksa veya SNI gönderilmediyse varsayılan sertifikaya düşme, el sıkışmayı reddet
             return None;
         }
@@ -556,6 +558,26 @@ mod tests {
         let ck2 = resolver.lookup(Some("foo.bar.example.com"));
         assert!(ck2.is_some());
         assert!(Arc::ptr_eq(&ck1.unwrap(), &ck2.unwrap()));
+    }
+
+    #[test]
+    fn test_strict_sni_isimsiz_tek_sertifika_reddetmez() {
+        // WebAdmin/API: isimsiz tek sertifika; strict açık olsa da panele girilebilmeli.
+        let (c, k) = generate_test_ck(&["panel.test"]);
+        let resolver = SniResolver::new();
+        resolver.set_strict_sni(true);
+        resolver.add_certificate_pem("admin", &[], &c, &k).unwrap();
+        assert!(resolver.lookup(Some("panel.test")).is_some());
+        assert!(resolver.lookup(None).is_some());
+
+        // İsimli tabloda strict hâlâ eşleşmeyen SNI'yi reddeder.
+        let (c2, k2) = generate_test_ck(&["site1.test"]);
+        let named = SniResolver::new();
+        named.set_strict_sni(true);
+        named.add_certificate_pem("s1", &["site1.test"], &c2, &k2).unwrap();
+        assert!(named.lookup(Some("site1.test")).is_some());
+        assert!(named.lookup(Some("baska.test")).is_none());
+        assert!(named.lookup(None).is_none());
     }
 
     #[test]
