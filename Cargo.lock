@@ -2970,7 +2970,7 @@ checksum = "e13084392c5e4bc371903e2935a5eaeed24905a7511356b883835e18a78f6879"
 
 [[package]]
 name = "zmax-bin"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "brotli",
  "bytes",
@@ -3012,7 +3012,7 @@ dependencies = [
 
 [[package]]
 name = "zmax-cache"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "bytes",
  "dashmap",
@@ -3022,14 +3022,14 @@ dependencies = [
 
 [[package]]
 name = "zmax-compress"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "brotli",
 ]
 
 [[package]]
 name = "zmax-config"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "serde",
  "serde_json",
@@ -3038,7 +3038,7 @@ dependencies = [
 
 [[package]]
 name = "zmax-core"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "bytes",
  "futures",
@@ -3051,7 +3051,7 @@ dependencies = [
 
 [[package]]
 name = "zmax-fastcgi"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "bytes",
  "tokio",
@@ -3060,7 +3060,7 @@ dependencies = [
 
 [[package]]
 name = "zmax-header"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "bytes",
  "http",
@@ -3068,7 +3068,7 @@ dependencies = [
 
 [[package]]
 name = "zmax-httpparser"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "bytes",
  "httparse",
@@ -3077,7 +3077,7 @@ dependencies = [
 
 [[package]]
 name = "zmax-isolation"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "dashmap",
  "libc",
@@ -3095,7 +3095,7 @@ version = "0.1.0"
 
 [[package]]
 name = "zmax-pool"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "bytes",
  "tokio",
@@ -3103,7 +3103,7 @@ dependencies = [
 
 [[package]]
 name = "zmax-proxy"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "bytes",
  "httparse",
@@ -3114,7 +3114,7 @@ dependencies = [
 
 [[package]]
 name = "zmax-redis"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "serde",
  "tokio",
@@ -3124,7 +3124,7 @@ dependencies = [
 
 [[package]]
 name = "zmax-rewrite"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "dashmap",
  "regex",
@@ -3132,7 +3132,7 @@ dependencies = [
 
 [[package]]
 name = "zmax-runtime"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "libc",
  "tokio",
@@ -3141,7 +3141,7 @@ dependencies = [
 
 [[package]]
 name = "zmax-security"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "dashmap",
  "tokio",
@@ -3150,7 +3150,7 @@ dependencies = [
 
 [[package]]
 name = "zmax-static"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "bytes",
  "libc",
@@ -3161,7 +3161,7 @@ dependencies = [
 
 [[package]]
 name = "zmax-timeout"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "thiserror 1.0.69",
  "tokio",
@@ -3169,7 +3169,7 @@ dependencies = [
 
 [[package]]
 name = "zmax-tls"
-version = "1.0.14"
+version = "1.0.15"
 dependencies = [
  "rcgen",
  "ring",

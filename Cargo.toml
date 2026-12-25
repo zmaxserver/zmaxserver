@@ -170,7 +170,7 @@ name = "ols_protocol_resilience_tests"
 path = "docs/eski/tests/ols_protocol_resilience_tests.rs"
 
 [workspace.package]
-version = "1.0.14"
+version = "1.0.15"
 edition = "2021"
 authors = ["ZePanel Team <info@zepanel.com>"]
 license = "MIT"

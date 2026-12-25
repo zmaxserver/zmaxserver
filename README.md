@@ -24,7 +24,7 @@ curl -sSL https://get.zepanel.com/install.sh | sudo bash
 
 
 
-**Son güncelleme: 2026-12-25 · sürüm 1.0.14**
+**Son güncelleme: 2026-12-25 · sürüm 1.0.15**
 
 **Katmanlı mimari (v3.0):** sunucu tek sorumluluklu katmanlara ayrıldı: çekirdek, 8 katmanlı trafik hattı, yönetim API'si, WebAdmin arayüzü ve Rust↔Go köprüsü. Görsel şema: [`zmax_mimari_semasi.html`](docs/mimari/zmax_mimari_semasi.html).
 
@@ -42,6 +42,7 @@ Kodlanmış ve doğrulanmış toplam: **%100**. Canlı AlmaLinux sunucusunda 80,
 
 ### Son gelişmeler
 
+- **2026-12-25 · 1.0.15:** Linux arşivine `install.sh` eklendi: güncellemede ayarlara dokunmaz, yeni sürüm açılmazsa öncekine döner.
 - **2026-12-25 · 1.0.14:** Strict SNI açıkken adsız tek sertifika kullanan WebAdmin ve API dinleyicilerine bağlanılamaması düzeltildi; adlı alan adlarında eşleşmeyen istekler reddedilmeye devam eder. Sürüm numarası zPanel ile eşitlendi.
 - **2026-12-19 · 1.0.13:** Çok kiracılı izolasyon bileşenleri (`zmax-isolatord`, `zmax-panelctl`) ve WebAdmin'e izolasyon, güvenlik merkezi, SSL/ACME, PHP uygulamaları, veritabanı yönetimi ve panel kümesi sayfaları eklendi. Canlı Linux sunucuda izolasyon ihlali testi 9/9 geçti: kiracılar birbirinin dizinini göremiyor (mount namespace), sembolik bağ ile kaçış engelleniyor, `/proc` süreç gizleme (`hidepid=2`), süreç sayısı sınırı, cgroup kiracı nesnesi, SMTP ve yönetim portlarına çıkış engeli ve günlük dizini gizliliği doğrulandı.
 - **2026-11-13 VM testi:** ZMax canlı AlmaLinux VM'de 80/443'ü devraldı (doğrulandı: `ss -ltnp` pid eşleşmesi). Tek-dış-IP yük/DoS testinde PHP-FPM arkalı bir domain'in rate-limit içinde kalarak bile 502'ye düşebildiği bulundu (kök neden: vhost cache varsayılan kapalı + eşzamanlı bağlantı sınırı yok — ZMax kod eksiği, açık). Cache açılınca (X-Cache: HIT) aynı senaryo zararsızlaştı. WordPress + 3 cache eklentisi (LiteSpeed Cache, WP Super Cache, W3 Total Cache) canlı VM'de uçtan uca çalıştı.
